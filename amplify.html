@@ -2,1053 +2,265 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
-<title>AMPLIFY — Voice Isolation</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Outfit:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+<title>Amplify: hear quiet voices</title>
 <style>
-/* ═══════════════════════════════════════════════════════
-   STAINLESS STEEL + PAINTED GLASS GLOSS — MIDNIGHT GALAXY
-   Design tokens
-═══════════════════════════════════════════════════════ */
+@font-face{font-family:Grandstander;src:url(/fonts/grandstander.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Nunito;src:url(/fonts/nunito.woff2) format('woff2');font-weight:200 1000;font-display:swap}
 :root{
-  /* Midnight Galaxy palette */
-  --gal-1:#07050f;
-  --gal-2:#0f0b1e;
-  --gal-3:#160f2e;
-  --gal-4:#1e1440;
-  --gal-5:#2b1e5a;
+  --pine:#12312c;--pine-lo:#0b211e;--pine-hi:#1e4a42;--moss:#9cc7b0;
+  --moon:#ffc95c;--cream:#fff3d6;--page:#f6e7c4;--ink:#2d2418;--ink-soft:#6a5539;--berry:#e4573f;
+  --wob:26px 14px 24px 16px/16px 24px 14px 26px;   /* hand-cut corners */
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{background:var(--pine-lo);-webkit-text-size-adjust:100%}
+body{font:600 17px/1.45 Nunito,"Trebuchet MS",sans-serif;color:var(--cream);min-height:100dvh;
+  background:linear-gradient(#1f4d45,var(--pine) 46%,var(--pine-lo)) no-repeat;
+  padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.wrap{max-width:460px;margin:0 auto}
+h1,h2,button,summary,.go{font-family:Grandstander,"Trebuchet MS",sans-serif}
+h1{font-size:26px;font-weight:800;color:var(--moon);text-align:center}
+h2{font-size:20px;font-weight:700}
+select{font-family:Nunito,sans-serif}
+button,select{min-height:46px;padding:9px 16px;font-size:16px;font-weight:650;color:var(--cream);background:var(--pine-hi);border:2px solid transparent;border-radius:var(--wob);cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--moon);outline-offset:3px}
 
-  /* Accent spectrum */
-  --violet:#7c3aed;
-  --purple:#a855f7;
-  --lavender:#c084fc;
-  --indigo:#818cf8;
-  --silver:#e6e6fa;
-  --silver-dim:#9090b8;
-  --pink:#e879f9;
-  --rose:#f472b6;
+/* The owl is the on switch */
+.engage-btn{display:block;width:min(100%,330px);margin:4px auto 0;padding:0;background:none;border:0;border-radius:40px}
+.owl{display:block;width:100%;height:auto;overflow:visible}
+.go{display:inline-block;margin-top:-6px;padding:12px 28px 9px;font-size:21px;font-weight:800;color:var(--ink);background:var(--moon);border-radius:var(--wob);position:relative}
+.engage-btn.on .go{background:var(--cream)}
+.moon{transform-origin:150px 146px;transform:scale(var(--loud,1));transition:transform .12s linear}
+.open,.waves{display:none}
+.on .open{display:block}.on .shut,.on .zzz{display:none}
+.on.heard .waves{display:block}
+.bird{transform-origin:150px 240px;transition:transform .3s}
+.engage-btn:not(.on) .bird{transform:rotate(-4deg) translateY(4px)}
+.on.heard .bird{transform:rotate(5deg)}
+.tuft{transition:transform .25s}.tl{transform-origin:112px 100px}.tr{transform-origin:188px 100px}
+.engage-btn:not(.on) .tl{transform:rotate(-24deg)}.engage-btn:not(.on) .tr{transform:rotate(24deg)}
+.status-label{min-height:2.9em;margin:14px 0 4px;text-align:center;font-size:19px;font-weight:700;text-wrap:balance}
+.error-banner{margin:0 0 14px;padding:12px 16px;background:var(--cream);color:var(--ink);border-radius:var(--wob);border-left:8px solid var(--berry)}
 
-  /* Steel tones */
-  --steel-hi:#d4d8e8;
-  --steel-mid:#8890a8;
-  --steel-low:#3a3f54;
-  --steel-dark:#1a1d28;
+.ask{margin:10px 0 10px;text-align:center;color:var(--moss)}
+.preset-buttons{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.preset-btn.active,.gate-btn.active,.src-switch-btn.active,.quick button.active,.ns-btn.active{background:var(--moon);color:var(--ink)}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:22px 0 14px}
+.quick button{padding:10px 4px;border-color:var(--moss);background:none}
+.quick button.active{border-color:var(--moon)}
+.quick .recording{background:var(--berry);border-color:var(--berry);color:#fff}
 
-  /* Glass */
-  --glass-white:rgba(255,255,255,.06);
-  --glass-purple:rgba(139,92,246,.08);
-  --glass-border:rgba(255,255,255,.1);
-  --glass-shine:rgba(255,255,255,.18);
+/* Paper: things you keep or read */
+.card{margin:0 0 14px;padding:18px;background:var(--page);color:var(--ink);border-radius:var(--wob);color-scheme:light}
+.card button,.card select{background:var(--pine);color:var(--cream)}
+.card .quiet{background:none;color:var(--ink);border-color:var(--ink-soft)}
+.card p{color:var(--ink-soft)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row{display:flex;gap:8px;margin-top:12px}.row>*{flex:1}
+audio,video{width:100%;display:block;margin-top:12px}
+video{border-radius:12px;max-height:280px;background:#000}
+.rec-dl,.save{display:block;margin-top:12px;padding:12px;text-align:center;text-decoration:none;font:700 17px Grandstander,sans-serif;background:var(--pine);color:var(--cream);border-radius:var(--wob)}
+.cc-box{max-height:240px;min-height:70px;overflow-y:auto;margin-top:10px;font-size:20px;line-height:1.35}
+.cc-history span{display:block;padding:3px 0}
+.cc-live{color:var(--ink-soft)}
+.cc-status.error{color:#a8321d}
 
-  /* Functional */
-  --red:#f472b6;
-  --amber:#fbbf24;
-  --green:#a78bfa; /* repurposed for "active" state in galaxy theme */
-  --bg:var(--gal-1);
-  --border:rgba(124,58,237,.18);
-  --border2:rgba(168,85,247,.28);
-  --text:var(--silver);
-  --text-dim:var(--silver-dim);
-  --text-mute:#3d3560;
-}
+details{margin-bottom:10px;background:rgba(0,0,0,.2);border-radius:var(--wob)}
+summary{padding:14px 18px;font-size:18px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';color:var(--moon);font-size:24px;line-height:1}
+details[open] summary::after{content:'–'}
+.in{padding:2px 18px 20px;display:grid;gap:18px}
+.in p{color:var(--moss)}
+.controls{display:grid;gap:14px}
+.line{display:flex;justify-content:space-between;gap:12px}
+.line b,.ctrl-val{color:var(--moon);font-weight:800}
+.card .line b{color:var(--ink)}
+.line b{white-space:nowrap}
+.ctrl-header{display:flex;justify-content:space-between}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;margin:14px 0 8px;border-radius:9px;background:linear-gradient(90deg,var(--moon) var(--p,50%),#0a1c19 var(--p,50%));cursor:pointer}
+.card input[type=range]{background:linear-gradient(90deg,var(--pine) var(--p,50%),#d2bd8f var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50% 46% 52% 48%;background:var(--cream);border:4px solid var(--moon);box-shadow:0 2px 5px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--cream);border:4px solid var(--moon)}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pick button{padding:8px 4px}
+.muted-human,.muted-media{background:var(--berry)}
+.scope{height:60px}.scope canvas{width:100%;height:100%;display:block}
+.spectrum{display:flex;align-items:flex-end;gap:3px;height:70px}
+.bar{flex:1;min-height:3px;background:var(--moss);border-radius:4px 4px 0 0}
+.track{height:8px;background:#0a1c19;border-radius:9px;overflow:hidden;margin-top:4px}
+.track>*{height:100%;width:0;background:var(--moss)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}
+.stats:first-of-type,.stats .line{font-size:15px}
+.selftest-banner{white-space:pre-wrap;font-size:14px;margin:12px 0}
 
-*{box-sizing:border-box;margin:0;padding:0}
-
-/* ── SCANLINES ── */
-body::before{
-  content:'';position:fixed;inset:0;pointer-events:none;z-index:9998;
-  background:repeating-linear-gradient(
-    0deg,transparent,transparent 3px,
-    rgba(0,0,0,.06) 3px,rgba(0,0,0,.06) 4px
-  );
-}
-
-body{
-  background:
-    radial-gradient(ellipse 140% 90% at 50% -5%, #2a1060 0%, #110828 40%, var(--gal-1) 75%);
-  font-family:'Share Tech Mono',monospace;
-  color:var(--text);min-height:100vh;
-  display:flex;flex-direction:column;align-items:center;
-  padding:58px 14px 40px;overflow-x:hidden;
-}
-
-/* ── STARFIELD ── */
-.stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.stars::before,.stars::after{
-  content:'';position:absolute;inset:0;
-}
-.stars::before{
-  background-image:
-    radial-gradient(1px 1px at 8% 12%,rgba(230,230,250,.9) 0%,transparent 100%),
-    radial-gradient(1px 1px at 22% 6%,rgba(192,132,252,.7) 0%,transparent 100%),
-    radial-gradient(1.5px 1.5px at 37% 18%,rgba(230,230,250,.8) 0%,transparent 100%),
-    radial-gradient(1px 1px at 51% 4%,rgba(129,140,248,.9) 0%,transparent 100%),
-    radial-gradient(1px 1px at 64% 14%,rgba(230,230,250,.6) 0%,transparent 100%),
-    radial-gradient(2px 2px at 78% 8%,rgba(192,132,252,.8) 0%,transparent 100%),
-    radial-gradient(1px 1px at 91% 20%,rgba(230,230,250,.7) 0%,transparent 100%),
-    radial-gradient(1px 1px at 14% 35%,rgba(129,140,248,.5) 0%,transparent 100%),
-    radial-gradient(1px 1px at 48% 30%,rgba(230,230,250,.6) 0%,transparent 100%),
-    radial-gradient(1px 1px at 83% 42%,rgba(192,132,252,.7) 0%,transparent 100%),
-    radial-gradient(1px 1px at 5% 58%,rgba(230,230,250,.4) 0%,transparent 100%),
-    radial-gradient(1px 1px at 28% 65%,rgba(129,140,248,.5) 0%,transparent 100%),
-    radial-gradient(1.5px 1.5px at 67% 55%,rgba(230,230,250,.7) 0%,transparent 100%),
-    radial-gradient(1px 1px at 95% 68%,rgba(192,132,252,.5) 0%,transparent 100%),
-    radial-gradient(1px 1px at 43% 80%,rgba(230,230,250,.4) 0%,transparent 100%),
-    radial-gradient(1px 1px at 76% 88%,rgba(129,140,248,.6) 0%,transparent 100%),
-    radial-gradient(2px 2px at 18% 92%,rgba(192,132,252,.5) 0%,transparent 100%),
-    radial-gradient(1px 1px at 59% 96%,rgba(230,230,250,.3) 0%,transparent 100%);
-  animation:twinkle-a 7s ease-in-out infinite alternate;
-}
-.stars::after{
-  background-image:
-    radial-gradient(1px 1px at 33% 22%,rgba(230,230,250,.5) 0%,transparent 100%),
-    radial-gradient(1px 1px at 72% 31%,rgba(192,132,252,.6) 0%,transparent 100%),
-    radial-gradient(1px 1px at 16% 48%,rgba(129,140,248,.4) 0%,transparent 100%),
-    radial-gradient(1.5px 1.5px at 88% 53%,rgba(230,230,250,.6) 0%,transparent 100%),
-    radial-gradient(1px 1px at 55% 70%,rgba(192,132,252,.4) 0%,transparent 100%),
-    radial-gradient(1px 1px at 3% 78%,rgba(129,140,248,.5) 0%,transparent 100%),
-    radial-gradient(1px 1px at 41% 87%,rgba(230,230,250,.5) 0%,transparent 100%),
-    radial-gradient(2px 2px at 92% 12%,rgba(192,132,252,.7) 0%,transparent 100%);
-  animation:twinkle-b 9s ease-in-out infinite alternate;
-}
-@keyframes twinkle-a{0%{opacity:.5}50%{opacity:1}100%{opacity:.7}}
-@keyframes twinkle-b{0%{opacity:.8}50%{opacity:.4}100%{opacity:.9}}
-
-/* ── NEBULA GLOW ── */
-.nebula{
-  position:fixed;pointer-events:none;z-index:0;border-radius:50%;filter:blur(80px);
-}
-.nebula-1{
-  width:500px;height:300px;top:-80px;left:-100px;
-  background:radial-gradient(ellipse,rgba(124,58,237,.12) 0%,transparent 70%);
-  animation:nebula-drift 20s ease-in-out infinite alternate;
-}
-.nebula-2{
-  width:400px;height:250px;top:30%;right:-120px;
-  background:radial-gradient(ellipse,rgba(232,121,249,.08) 0%,transparent 70%);
-  animation:nebula-drift 15s ease-in-out infinite alternate-reverse;
-}
-.nebula-3{
-  width:600px;height:200px;bottom:10%;left:50%;transform:translateX(-50%);
-  background:radial-gradient(ellipse,rgba(129,140,248,.07) 0%,transparent 70%);
-  animation:nebula-drift 25s ease-in-out infinite alternate;
-}
-@keyframes nebula-drift{
-  0%{transform:translate(0,0) scale(1)}
-  100%{transform:translate(30px,20px) scale(1.1)}
-}
-
-/* ══════════════════════════════════════════════
-   TOP BAR — stainless steel strip
-══════════════════════════════════════════════ */
-#topbar{
-  position:fixed;top:0;left:0;right:0;z-index:9999;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 18px;height:50px;
-  background:linear-gradient(180deg,
-    rgba(60,50,90,.98) 0%,
-    rgba(20,15,40,.97) 100%
-  );
-  border-bottom:1px solid rgba(168,85,247,.2);
-  box-shadow:0 1px 0 rgba(255,255,255,.06),0 4px 24px rgba(0,0,0,.6);
-}
-/* Glass sheen on topbar */
-#topbar::after{
-  content:'';position:absolute;inset:0 0 50% 0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.05) 0%,transparent 100%);
-}
-.tb-brand{display:flex;align-items:baseline;gap:10px;position:relative;z-index:1}
-.tb-logo{
-  font-family:'Orbitron',monospace;font-size:15px;font-weight:900;
-  letter-spacing:.14em;
-  background:linear-gradient(135deg,var(--steel-hi) 0%,var(--lavender) 50%,var(--indigo) 100%);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 0 12px rgba(192,132,252,.5));
-}
-.tb-ver{font-size:8px;letter-spacing:.25em;color:var(--text-mute);font-family:'Share Tech Mono',monospace}
-.tb-right{display:flex;align-items:center;gap:5px;position:relative;z-index:1}
-
-/* ── GLASS PILL BUTTONS ── */
-.tb-btn{
-  height:30px;padding:0 13px;font-size:9px;letter-spacing:.16em;
-  border-radius:15px;cursor:pointer;font-family:'Share Tech Mono',monospace;
-  position:relative;overflow:hidden;transition:all .2s;white-space:nowrap;
-  /* Steel base */
-  background:linear-gradient(180deg,
-    rgba(255,255,255,.12) 0%,
-    rgba(255,255,255,.04) 40%,
-    rgba(0,0,0,.2) 100%
-  );
-  border:1px solid rgba(255,255,255,.1);
-  color:var(--silver-dim);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,.15) inset,
-    0 -1px 0 rgba(0,0,0,.3) inset,
-    0 2px 8px rgba(0,0,0,.4);
-}
-/* Glass shine sweep */
-.tb-btn::before{
-  content:'';position:absolute;top:0;left:-100%;width:60%;height:50%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
-  transition:left .4s;
-}
-.tb-btn:hover::before{left:140%}
-.tb-btn:hover{
-  color:var(--silver);
-  border-color:rgba(255,255,255,.18);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 -1px 0 rgba(0,0,0,.3) inset,0 4px 16px rgba(0,0,0,.5);
-}
-.tb-btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 0 4px rgba(0,0,0,.6)}
-
-/* Active states */
-.tb-btn.on{
-  background:linear-gradient(180deg,rgba(168,85,247,.4) 0%,rgba(124,58,237,.2) 100%);
-  border-color:rgba(192,132,252,.5);color:var(--lavender);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 16px rgba(168,85,247,.3),0 0 32px rgba(168,85,247,.1);
-}
-.tb-btn.active-amber{
-  background:linear-gradient(180deg,rgba(251,191,36,.3) 0%,rgba(251,191,36,.1) 100%);
-  border-color:rgba(251,191,36,.4);color:var(--amber);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 16px rgba(251,191,36,.25);
-}
-.tb-btn.active-red{
-  background:linear-gradient(180deg,rgba(244,114,182,.3) 0%,rgba(244,114,182,.1) 100%);
-  border-color:rgba(244,114,182,.4);color:var(--rose);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 16px rgba(244,114,182,.25);
-}
-.tb-btn.active-ultra{
-  background:linear-gradient(180deg,rgba(232,121,249,.4) 0%,rgba(168,85,247,.2) 100%);
-  border-color:rgba(232,121,249,.5);color:var(--pink);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 20px rgba(232,121,249,.4);
-  animation:ultra-pulse 1.4s ease-in-out infinite;
-}
-@keyframes ultra-pulse{
-  0%,100%{box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 12px rgba(232,121,249,.3)}
-  50%{box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 28px rgba(232,121,249,.6),0 0 60px rgba(232,121,249,.15)}
-}
-
-/* ENGAGE topbar button */
-#engageBtnTop{
-  background:linear-gradient(180deg,rgba(168,85,247,.35) 0%,rgba(109,40,217,.25) 100%);
-  border-color:rgba(192,132,252,.4);color:var(--lavender);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 16px rgba(168,85,247,.2),0 2px 8px rgba(0,0,0,.5);
-}
-#engageBtnTop:hover{
-  background:linear-gradient(180deg,rgba(168,85,247,.5) 0%,rgba(109,40,217,.35) 100%);
-  box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 0 24px rgba(168,85,247,.4);
-}
-#engageBtnTop.active-red{
-  background:linear-gradient(180deg,rgba(244,114,182,.4) 0%,rgba(190,24,93,.25) 100%);
-  border-color:rgba(244,114,182,.5);color:var(--rose);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 20px rgba(244,114,182,.35);
-}
-
-/* Source badge */
-#srcBadge{
-  height:30px;padding:0 12px;font-size:9px;letter-spacing:.16em;
-  border-radius:15px;border:1px solid rgba(255,255,255,.08);
-  background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,rgba(0,0,0,.1) 100%);
-  color:var(--text-mute);display:flex;align-items:center;gap:6px;
-  white-space:nowrap;font-family:'Share Tech Mono',monospace;
-  transition:all .3s;min-width:150px;
-  box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 2px 8px rgba(0,0,0,.4);
-}
-.badge-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;transition:all .3s}
-#srcBadge.human{
-  background:linear-gradient(180deg,rgba(167,139,250,.25) 0%,rgba(124,58,237,.15) 100%);
-  border-color:rgba(192,132,252,.4);color:var(--lavender);
-}
-#srcBadge.human .badge-dot{box-shadow:0 0 6px var(--lavender),0 0 12px rgba(192,132,252,.5)}
-#srcBadge.media{
-  background:linear-gradient(180deg,rgba(251,191,36,.2) 0%,rgba(251,191,36,.08) 100%);
-  border-color:rgba(251,191,36,.35);color:var(--amber);
-}
-#srcBadge.silence{color:var(--text-mute)}
-
-/* ══════════════════════════════════════════════
-   HEADER
-══════════════════════════════════════════════ */
-.header{text-align:center;margin-bottom:24px;position:relative;z-index:1}
-.tagline{font-size:9px;letter-spacing:.5em;color:var(--text-mute);margin-bottom:12px;font-family:'Share Tech Mono',monospace}
-h1{
-  font-family:'Orbitron',monospace;font-weight:900;font-size:52px;
-  letter-spacing:.08em;line-height:1;margin-bottom:4px;
-  background:linear-gradient(135deg,
-    var(--steel-hi) 0%,
-    var(--lavender) 35%,
-    var(--indigo) 65%,
-    var(--steel-hi) 100%
-  );
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 0 30px rgba(192,132,252,.35));
-}
-.sub{font-size:9px;letter-spacing:.4em;color:var(--text-mute);font-family:'Share Tech Mono',monospace}
-
-/* ══════════════════════════════════════════════
-   MAIN PANEL — painted glass card
-══════════════════════════════════════════════ */
-.panel{
-  width:100%;max-width:720px;position:relative;z-index:1;
-  /* Painted glass base */
-  background:linear-gradient(160deg,
-    rgba(43,30,90,.75) 0%,
-    rgba(22,15,46,.85) 50%,
-    rgba(14,10,30,.9) 100%
-  );
-  border:1px solid rgba(168,85,247,.2);
-  border-radius:16px;
-  backdrop-filter:blur(24px) saturate(1.6);
-  -webkit-backdrop-filter:blur(24px) saturate(1.6);
-  box-shadow:
-    0 0 0 1px rgba(255,255,255,.06) inset,        /* inner rim */
-    0 2px 0 rgba(255,255,255,.1) inset,            /* top glass shine */
-    0 -1px 0 rgba(0,0,0,.5) inset,                /* bottom shadow */
-    0 24px 80px rgba(0,0,0,.7),
-    0 0 60px rgba(124,58,237,.08),
-    0 0 120px rgba(124,58,237,.04);
-  overflow:hidden;
-}
-/* Top glass gloss strip */
-.panel::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:50%;pointer-events:none;
-  background:linear-gradient(180deg,
-    rgba(255,255,255,.07) 0%,
-    rgba(255,255,255,.02) 40%,
-    transparent 100%
-  );
-  border-radius:16px 16px 0 0;z-index:0;
-}
-/* Steel corner marks */
-.panel::after{
-  content:'';position:absolute;inset:0;pointer-events:none;
-  border-radius:16px;
-  border:1px solid rgba(255,255,255,.05);
-}
-
-/* ── STATUS BAR ── */
-.statusbar{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:10px 20px;border-bottom:1px solid rgba(168,85,247,.12);
-  background:rgba(0,0,0,.2);flex-wrap:wrap;gap:8px;position:relative;z-index:1;
-}
-.status-left{display:flex;align-items:center;gap:10px}
-.pulse-ring{position:relative;width:12px;height:12px;flex-shrink:0}
-.pulse-ring .ring{
-  position:absolute;inset:0;border-radius:50%;
-  background:var(--text-mute);transition:background .3s;
-}
-.pulse-ring.active .ring{
-  background:var(--lavender);
-  box-shadow:0 0 8px var(--lavender),0 0 16px rgba(192,132,252,.4);
-}
-.pulse-ring.active::before{
-  content:'';position:absolute;inset:-4px;border-radius:50%;
-  border:1px solid var(--lavender);opacity:.5;
-  animation:ring-pulse 1.6s ease-out infinite;
-}
-.pulse-ring.scanning .ring{
-  background:var(--amber);
-  box-shadow:0 0 8px var(--amber);
-}
-@keyframes ring-pulse{0%{transform:scale(1);opacity:.5}100%{transform:scale(2.4);opacity:0}}
-.status-label{
-  font-size:11px;letter-spacing:.25em;color:var(--text-mute);
-  font-family:'Outfit',sans-serif;font-weight:600;
-}
-.status-label.on{color:var(--silver)}
-.nf-display{font-size:9px;color:var(--text-mute);letter-spacing:.12em}
-.nf-display span{color:var(--silver-dim)}
-.voice-lock{font-size:9px;letter-spacing:.2em;color:var(--text-mute);transition:all .2s}
-.voice-lock.locked{color:var(--lavender);text-shadow:0 0 8px rgba(192,132,252,.5)}
-
-/* ── ERROR / ULTRA ── */
-.error-banner{
-  margin:10px 16px 0;padding:10px 14px;
-  border:1px solid rgba(244,114,182,.3);background:rgba(244,114,182,.06);
-  font-size:10px;color:var(--rose);letter-spacing:.1em;line-height:1.5;
-  border-radius:8px;
-}
-.ultra-badge{
-  display:none;margin:10px 16px;padding:9px 14px;
-  border:1px solid rgba(232,121,249,.4);background:rgba(232,121,249,.07);
-  font-size:9px;letter-spacing:.2em;color:var(--pink);text-align:center;
-  border-radius:8px;animation:ultra-pulse 1.4s ease-in-out infinite;
-}
-.ultra-badge.on{display:block}
-
-/* ── WAVEFORM SCOPE ── */
-.scope-wrap{padding:14px 16px 0;position:relative;z-index:1}
-.scope-label{font-size:8px;letter-spacing:.3em;color:var(--text-mute);margin-bottom:6px}
-.scope{
-  width:100%;height:60px;
-  background:rgba(0,0,0,.4);
-  border:1px solid rgba(168,85,247,.12);border-radius:8px;
-  position:relative;overflow:hidden;
-}
-.scope canvas{display:block;width:100%;height:100%}
-.scope::before{
-  content:'';position:absolute;left:0;right:0;top:50%;
-  height:1px;background:rgba(168,85,247,.08);pointer-events:none;
-}
-/* Scope gloss */
-.scope::after{
-  content:'';position:absolute;top:0;left:0;right:0;height:40%;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,transparent 100%);
-  border-radius:8px 8px 0 0;
-}
-
-/* ── SPECTRUM + VU ── */
-.viz{padding:10px 16px 0;display:flex;gap:12px;align-items:flex-start;position:relative;z-index:1}
-.spectrum-wrap{flex:1}
-.spec-label{font-size:8px;letter-spacing:.3em;color:var(--text-mute);margin-bottom:6px}
-.spectrum{
-  display:flex;align-items:flex-end;gap:2px;height:68px;
-  background:rgba(0,0,0,.4);padding:4px 4px 0;
-  border:1px solid rgba(168,85,247,.1);border-radius:8px;overflow:hidden;
-}
-.bar{flex:1;min-height:1px;border-radius:2px 2px 0 0;transition:height .055s,opacity .055s}
-
-.vu-wrap{display:flex;gap:8px;padding-top:14px}
-.vu-col{display:flex;flex-direction:column;align-items:center;gap:4px}
-.vu-label{font-size:8px;letter-spacing:.2em;color:var(--text-mute)}
-.vu-meter{
-  width:16px;height:68px;
-  background:rgba(0,0,0,.5);
-  border:1px solid rgba(168,85,247,.12);border-radius:6px;
-  position:relative;display:flex;flex-direction:column-reverse;overflow:hidden;
-}
-.vu-fill{width:100%;transition:height .055s;border-radius:0 0 4px 4px}
-.vu-mark{position:absolute;width:100%;height:1px;background:rgba(255,255,255,.04)}
-.vu-val{font-size:8px;color:var(--text-mute);letter-spacing:.1em}
-
-/* ── CLASSIFIER ── */
-.classifier{
-  margin:14px 16px 0;padding:14px;
-  border:1px solid rgba(168,85,247,.12);
-  background:rgba(0,0,0,.3);border-radius:10px;position:relative;z-index:1;
-}
-.cls-header{font-size:8px;letter-spacing:.3em;color:var(--text-mute);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
-.cls-header span{color:var(--silver-dim);font-family:'Outfit',sans-serif}
-.cls-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.cls-cell{display:flex;flex-direction:column;gap:5px}
-.cls-cell-label{font-size:8px;letter-spacing:.12em;color:var(--text-mute)}
-.cls-bar-wrap{height:3px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden}
-.cls-bar{height:100%;width:0%;transition:width .15s;border-radius:2px}
-.cls-val{font-size:9px;letter-spacing:.1em;color:var(--silver-dim);font-family:'Outfit',sans-serif}
-.cls-verdict{
-  margin-top:12px;padding:9px 14px;font-size:10px;letter-spacing:.25em;
-  border:1px solid rgba(168,85,247,.15);text-align:center;color:var(--text-dim);
-  transition:all .3s;font-family:'Outfit',sans-serif;font-weight:600;
-  border-radius:8px;
-}
-.cls-verdict.v-human{
-  border-color:rgba(192,132,252,.4);color:var(--lavender);
-  background:rgba(168,85,247,.1);
-  box-shadow:0 0 20px rgba(168,85,247,.1),inset 0 1px 0 rgba(255,255,255,.1);
-}
-.cls-verdict.v-media{
-  border-color:rgba(251,191,36,.3);color:var(--amber);
-  background:rgba(251,191,36,.07);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
-}
-.cls-verdict.v-mixed{
-  border-color:rgba(232,121,249,.25);color:var(--pink);
-  background:rgba(232,121,249,.06);
-}
-
-/* ── SOURCE MODE SWITCH — glass tabs ── */
-.src-switch{
-  margin:14px 16px 0;display:flex;
-  border:1px solid rgba(168,85,247,.15);border-radius:10px;overflow:hidden;
-  background:rgba(0,0,0,.3);position:relative;z-index:1;
-}
-.src-switch-btn{
-  flex:1;padding:11px 6px;font-size:9px;letter-spacing:.14em;
-  border:none;background:transparent;color:var(--text-mute);
-  cursor:pointer;font-family:'Share Tech Mono',monospace;
-  transition:all .2s;position:relative;overflow:hidden;
-}
-.src-switch-btn::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:50%;
-  background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,transparent 100%);
-  pointer-events:none;
-}
-.src-switch-btn:not(:last-child){border-right:1px solid rgba(168,85,247,.1)}
-.src-switch-btn:hover{background:rgba(255,255,255,.04);color:var(--silver-dim)}
-.src-switch-btn.active-human{
-  background:linear-gradient(180deg,rgba(167,139,250,.25) 0%,rgba(124,58,237,.15) 100%);
-  color:var(--lavender);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 0 20px rgba(167,139,250,.1);
-}
-.src-switch-btn.active-media{
-  background:linear-gradient(180deg,rgba(251,191,36,.2) 0%,rgba(251,191,36,.08) 100%);
-  color:var(--amber);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
-}
-.src-switch-btn.active-auto{
-  background:linear-gradient(180deg,rgba(129,140,248,.2) 0%,rgba(99,102,241,.1) 100%);
-  color:var(--indigo);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
-}
-.src-switch-label{display:block;font-size:7px;letter-spacing:.2em;margin-bottom:3px;opacity:.4}
-.src-mode-desc{
-  margin:0 16px;padding:7px 12px;font-size:9px;letter-spacing:.12em;line-height:1.6;
-  border:1px solid rgba(168,85,247,.1);border-top:none;
-  color:var(--text-mute);background:rgba(0,0,0,.2);border-radius:0 0 8px 8px;
-  position:relative;z-index:1;
-}
-
-/* ── MUTE STRIP — big glassy buttons ── */
-.mute-strip{
-  margin:10px 16px 0;display:flex;gap:8px;position:relative;z-index:1;
-}
-.mute-btn{
-  flex:1;padding:13px 10px;font-size:10px;letter-spacing:.18em;
-  border-radius:10px;cursor:pointer;font-family:'Share Tech Mono',monospace;
-  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;
-  position:relative;overflow:hidden;
-  /* Glass pill */
-  background:linear-gradient(160deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.02) 50%,rgba(0,0,0,.15) 100%);
-  border:1px solid rgba(255,255,255,.1);
-  color:var(--silver-dim);
-  box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 4px 16px rgba(0,0,0,.4);
-}
-.mute-btn::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:50%;
-  background:linear-gradient(180deg,rgba(255,255,255,.08) 0%,transparent 100%);pointer-events:none;
-}
-.mute-btn:hover{
-  background:linear-gradient(160deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 50%,rgba(0,0,0,.1) 100%);
-  color:var(--silver);border-color:rgba(255,255,255,.18);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 6px 24px rgba(0,0,0,.5);
-}
-.mute-btn:active{transform:scale(.98);box-shadow:0 1px 0 rgba(255,255,255,.1) inset}
-.mute-btn .mute-icon{font-size:15px}
-.mute-btn.muted-human{
-  background:linear-gradient(160deg,rgba(244,114,182,.3) 0%,rgba(190,24,93,.15) 100%);
-  border-color:rgba(244,114,182,.4);color:var(--rose);
-  box-shadow:0 1px 0 rgba(255,255,255,.15) inset,0 0 20px rgba(244,114,182,.25),0 4px 16px rgba(0,0,0,.4);
-}
-.mute-btn.muted-media{
-  background:linear-gradient(160deg,rgba(244,114,182,.3) 0%,rgba(190,24,93,.15) 100%);
-  border-color:rgba(244,114,182,.4);color:var(--rose);
-  box-shadow:0 1px 0 rgba(255,255,255,.15) inset,0 0 20px rgba(244,114,182,.25),0 4px 16px rgba(0,0,0,.4);
-}
-
-/* ── CHAIN ── */
-.chain{
-  margin:14px 16px 0;padding:10px 12px;
-  border:1px solid rgba(168,85,247,.1);background:rgba(0,0,0,.25);
-  border-radius:8px;display:flex;align-items:center;gap:4px;
-  flex-wrap:wrap;position:relative;z-index:1;
-}
-.chain-node{
-  font-size:8px;letter-spacing:.1em;color:var(--text-mute);
-  padding:3px 8px;border:1px solid rgba(255,255,255,.06);border-radius:4px;
-  background:rgba(0,0,0,.2);transition:all .2s;
-}
-.chain-node.hot{
-  border-color:rgba(192,132,252,.3);color:var(--lavender);
-  background:rgba(168,85,247,.1);
-  box-shadow:0 0 8px rgba(168,85,247,.15);
-}
-.chain-arrow{font-size:8px;color:var(--text-mute)}
-
-/* ── PRESETS ── */
-.presets{padding:14px 16px 0;position:relative;z-index:1}
-.preset-label{font-size:8px;letter-spacing:.3em;color:var(--text-mute);margin-bottom:10px}
-.preset-buttons{display:flex;gap:6px;flex-wrap:wrap}
-.preset-btn{
-  padding:7px 13px;font-size:9px;letter-spacing:.14em;
-  border-radius:20px;cursor:pointer;font-family:'Share Tech Mono',monospace;
-  transition:all .2s;position:relative;overflow:hidden;
-  background:linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(0,0,0,.15) 100%);
-  border:1px solid rgba(255,255,255,.08);color:var(--text-mute);
-  box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 2px 8px rgba(0,0,0,.3);
-}
-.preset-btn:hover{color:var(--silver-dim);border-color:rgba(255,255,255,.15)}
-.preset-btn.active{
-  background:linear-gradient(180deg,rgba(168,85,247,.35) 0%,rgba(109,40,217,.2) 100%);
-  border-color:rgba(192,132,252,.45);color:var(--lavender);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 16px rgba(168,85,247,.2),0 2px 8px rgba(0,0,0,.4);
-}
-
-/* ── CONTROLS ── */
-.controls{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;position:relative;z-index:1}
-.ctrl{display:flex;flex-direction:column;gap:8px}
-.ctrl-header{display:flex;justify-content:space-between;align-items:center}
-.ctrl-name{font-size:8px;letter-spacing:.2em;color:var(--silver-dim)}
-.ctrl-val{font-size:10px;color:var(--lavender);letter-spacing:.1em;font-family:'Outfit',sans-serif;font-weight:600}
-input[type=range]{width:100%;height:2px;appearance:none;-webkit-appearance:none;outline:none;border:none;cursor:pointer;border-radius:2px}
-input[type=range]::-webkit-slider-thumb{
-  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
-  background:linear-gradient(135deg,var(--steel-hi) 0%,var(--lavender) 100%);
-  cursor:pointer;box-shadow:0 0 8px rgba(192,132,252,.5),0 2px 4px rgba(0,0,0,.5);
-  border:1px solid rgba(255,255,255,.3);
-}
-input[type=range]::-moz-range-thumb{
-  width:14px;height:14px;border-radius:50%;
-  background:linear-gradient(135deg,var(--steel-hi) 0%,var(--lavender) 100%);
-  cursor:pointer;border:1px solid rgba(255,255,255,.3);
-  box-shadow:0 0 8px rgba(192,132,252,.5);
-}
-
-/* ── ENGAGE BUTTON — hero CTA ── */
-.engage-wrap{padding:10px 16px 24px;display:flex;justify-content:center;position:relative;z-index:1}
-.engage-btn{
-  width:260px;height:62px;font-size:12px;letter-spacing:.4em;
-  cursor:pointer;transition:all .25s;
-  font-family:'Orbitron',monospace;font-weight:700;
-  position:relative;overflow:hidden;border-radius:31px;
-}
-/* Shine sweep on engage */
-.engage-btn::before{
-  content:'';position:absolute;top:0;left:-100%;width:50%;height:100%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);
-  transition:left .5s;
-}
-.engage-btn:hover::before{left:150%}
-.engage-btn::after{
-  content:'';position:absolute;top:0;left:0;right:0;height:50%;
-  background:linear-gradient(180deg,rgba(255,255,255,.12) 0%,transparent 100%);
-  pointer-events:none;
-}
-.engage-btn.off{
-  background:linear-gradient(160deg,rgba(139,92,246,.5) 0%,rgba(109,40,217,.3) 50%,rgba(76,29,149,.4) 100%);
-  border:1px solid rgba(192,132,252,.45);color:var(--lavender);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,.2) inset,
-    0 0 30px rgba(139,92,246,.25),
-    0 0 60px rgba(139,92,246,.08),
-    0 8px 32px rgba(0,0,0,.6);
-}
-.engage-btn.off:hover{
-  background:linear-gradient(160deg,rgba(139,92,246,.65) 0%,rgba(109,40,217,.45) 50%,rgba(76,29,149,.55) 100%);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,.25) inset,
-    0 0 40px rgba(139,92,246,.4),
-    0 0 80px rgba(139,92,246,.12),
-    0 8px 32px rgba(0,0,0,.7);
-  transform:translateY(-1px);
-}
-.engage-btn.on{
-  background:linear-gradient(160deg,rgba(244,114,182,.4) 0%,rgba(190,24,93,.25) 50%,rgba(131,24,67,.35) 100%);
-  border:1px solid rgba(244,114,182,.4);color:var(--rose);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,.15) inset,
-    0 0 30px rgba(244,114,182,.2),
-    0 8px 32px rgba(0,0,0,.6);
-}
-.engage-btn:active{transform:translateY(1px) scale(.99)}
-
-/* ── CC PANEL ── */
-.cc-wrap{width:100%;max-width:720px;position:relative;z-index:1;margin-top:10px}
-.cc-bar{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:9px 16px;
-  background:linear-gradient(160deg,rgba(43,30,90,.75) 0%,rgba(14,10,30,.9) 100%);
-  border:1px solid rgba(168,85,247,.18);border-radius:12px 12px 0 0;
-  backdrop-filter:blur(16px);
-  box-shadow:0 1px 0 rgba(255,255,255,.06) inset;
-}
-.cc-label{font-size:8px;letter-spacing:.3em;color:var(--text-mute)}
-.cc-controls{display:flex;gap:6px;align-items:center}
-.cc-lang,.cc-copy,.cc-clear{
-  padding:4px 10px;font-size:9px;letter-spacing:.12em;
-  border-radius:12px;border:1px solid rgba(255,255,255,.08);
-  background:linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(0,0,0,.1) 100%);
-  color:var(--silver-dim);cursor:pointer;font-family:'Share Tech Mono',monospace;
-  outline:none;transition:all .15s;
-  box-shadow:0 1px 0 rgba(255,255,255,.1) inset;
-}
-.cc-lang:hover,.cc-copy:hover,.cc-clear:hover{color:var(--silver);border-color:rgba(255,255,255,.15)}
-.cc-box{
-  min-height:72px;max-height:160px;overflow-y:auto;
-  background:rgba(7,5,15,.85);
-  border:1px solid rgba(168,85,247,.12);border-top:none;
-  padding:12px 16px;position:relative;border-radius:0 0 12px 12px;
-  backdrop-filter:blur(16px);
-}
-.cc-live{
-  font-size:14px;line-height:1.8;color:#666;margin-bottom:4px;min-height:24px;
-  border-left:2px solid rgba(192,132,252,.25);padding-left:10px;
-  font-style:italic;font-family:'Outfit',sans-serif;
-}
-.cc-live.active{color:var(--silver);border-left-color:var(--lavender)}
-.cc-history{font-size:13px;line-height:1.9;color:#444;padding-left:12px;font-family:'Outfit',sans-serif}
-.cc-history span{display:block;padding:1px 0;border-bottom:1px solid rgba(255,255,255,.02)}
-.cc-history span:last-child{color:#777}
-.cc-status{font-size:8px;letter-spacing:.2em;color:var(--text-mute);position:absolute;top:8px;right:12px}
-.cc-status.listening{color:rgba(192,132,252,.5)}
-.cc-status.error{color:rgba(244,114,182,.5)}
-.cc-no-support{padding:16px;font-size:10px;color:var(--text-dim);text-align:center}
-
-/* ── FOOTER ── */
-.footer{position:relative;z-index:1;margin-top:18px;font-size:8px;color:var(--text-mute);letter-spacing:.22em;text-align:center}
-
-
-/* ── NS PANEL ── */
-.ns-panel{margin:14px 16px 0;padding:14px;border:1px solid rgba(129,140,248,.15);background:rgba(0,0,0,.3);border-radius:10px;position:relative;z-index:1}
-.ns-header{display:flex;align-items:center;justify-content:space-between;font-size:8px;letter-spacing:.3em;color:var(--text-mute);margin-bottom:12px}
-.ns-badge{font-size:9px;letter-spacing:.16em;padding:3px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.06);color:var(--text-mute);font-family:'Outfit',sans-serif;font-weight:600;transition:all .3s}
-.ns-badge.calibrating{border-color:rgba(251,191,36,.4);color:var(--amber);background:rgba(251,191,36,.07);animation:ns-pulse 1s ease-in-out infinite}
-.ns-badge.active{border-color:rgba(129,140,248,.4);color:var(--indigo);background:rgba(129,140,248,.08)}
-.ns-badge.paused{border-color:rgba(255,255,255,.08);color:var(--text-mute)}
-@keyframes ns-pulse{0%,100%{opacity:.6}50%{opacity:1}}
-.ns-targets{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.ns-target{padding:5px 12px;font-size:9px;letter-spacing:.18em;border-radius:16px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.2);color:var(--text-mute);display:flex;align-items:center;gap:6px;transition:all .3s}
-.ns-target.detected{border-color:rgba(129,140,248,.4);color:var(--indigo);background:rgba(129,140,248,.1);box-shadow:0 0 10px rgba(129,140,248,.15)}
-.tgt-dot{width:5px;height:5px;border-radius:50%;background:var(--text-mute);transition:all .3s;flex-shrink:0}
-.ns-target.detected .tgt-dot{background:var(--indigo);box-shadow:0 0 6px rgba(129,140,248,.6)}
-.ns-controls{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.ns-btn{padding:7px 13px;font-size:9px;letter-spacing:.15em;border-radius:20px;cursor:pointer;font-family:'Share Tech Mono',monospace;transition:all .2s;background:linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(0,0,0,.15) 100%);border:1px solid rgba(255,255,255,.08);color:var(--text-mute);box-shadow:0 1px 0 rgba(255,255,255,.1) inset}
-.ns-btn:hover{color:var(--silver-dim);border-color:rgba(255,255,255,.15)}
-.ns-btn.active{background:linear-gradient(180deg,rgba(129,140,248,.35) 0%,rgba(99,102,241,.2) 100%);border-color:rgba(129,140,248,.45);color:var(--indigo);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 16px rgba(129,140,248,.2)}
-.ns-btn.calibrating{background:linear-gradient(180deg,rgba(251,191,36,.3) 0%,rgba(251,191,36,.1) 100%);border-color:rgba(251,191,36,.4);color:var(--amber);animation:ns-pulse 1s ease-in-out infinite}
-.ns-cal-btn{padding:7px 13px;font-size:9px;letter-spacing:.15em;border-radius:20px;cursor:pointer;font-family:'Share Tech Mono',monospace;transition:all .2s;background:linear-gradient(180deg,rgba(251,191,36,.2) 0%,rgba(251,191,36,.08) 100%);border:1px solid rgba(251,191,36,.3);color:var(--amber);box-shadow:0 1px 0 rgba(255,255,255,.1) inset}
-.ns-cal-btn:hover{background:linear-gradient(180deg,rgba(251,191,36,.35) 0%,rgba(251,191,36,.15) 100%)}
-.ns-reset-btn{padding:7px 11px;font-size:12px;border-radius:20px;cursor:pointer;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.06);color:var(--text-mute);transition:all .15s}
-.ns-reset-btn:hover{color:var(--silver-dim)}
-.ns-slider-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.ns-slider-label{font-size:8px;letter-spacing:.2em;color:var(--text-mute);white-space:nowrap;min-width:50px}
-.ns-slider-val{font-size:9px;color:var(--indigo);letter-spacing:.1em;min-width:36px;font-family:'Outfit',sans-serif;font-weight:600}
-.ns-instructions{font-size:8px;letter-spacing:.1em;line-height:1.8;color:var(--text-mute);padding:8px 10px;background:rgba(0,0,0,.2);border-radius:6px;border:1px solid rgba(255,255,255,.04);margin-top:8px}
-.ns-instructions b{color:var(--indigo)}
-/* ── VOICE ENGINE v7 ── */
-.eng-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
-.eng-cell{padding:8px 6px;border:1px solid rgba(129,140,248,.14);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.25));border-radius:8px;text-align:center}
-.eng-k{font-size:7px;letter-spacing:.22em;color:var(--text-mute);white-space:nowrap}
-.eng-v{margin-top:4px;font-family:'Orbitron',sans-serif;font-weight:700;font-size:13px;color:var(--silver);text-shadow:0 0 10px rgba(168,85,247,.45)}
-.eng-vad{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.eng-vad-bar{flex:1;height:6px;border-radius:3px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.05);overflow:hidden}
-.eng-vad-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--violet),var(--pink));box-shadow:0 0 10px rgba(232,121,249,.5);transition:width .08s linear}
-.eng-gate{font-size:8px;letter-spacing:.18em;min-width:92px;text-align:right;color:var(--text-mute);transition:color .15s}
-.eng-gate.open{color:var(--pink);text-shadow:0 0 8px rgba(232,121,249,.6)}
-.gate-modes{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.gate-btn{padding:6px 11px;font-size:8px;letter-spacing:.16em;border-radius:16px;cursor:pointer;font-family:'Share Tech Mono',monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);color:var(--text-mute);transition:all .2s}
-.gate-btn:hover{color:var(--silver-dim)}
-.gate-btn.active{background:linear-gradient(180deg,rgba(232,121,249,.3),rgba(168,85,247,.15));border-color:rgba(232,121,249,.45);color:var(--silver);box-shadow:0 0 14px rgba(232,121,249,.2)}
-.fan-badge{display:flex;align-items:center;gap:8px;padding:7px 10px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(255,255,255,.05);background:rgba(0,0,0,.22);font-size:8px;letter-spacing:.16em;color:var(--text-mute);transition:all .3s}
-.fan-badge.detected{border-color:rgba(251,191,36,.35);color:var(--amber);background:rgba(251,191,36,.06)}
-.fan-label{white-space:nowrap}
-.fan-score-bar{flex:1;height:4px;border-radius:2px;background:rgba(0,0,0,.4);overflow:hidden}
-.fan-score-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--indigo),var(--amber));transition:width .3s}
-.rec-strip{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px 6px;position:relative;z-index:1}
-.rec-btn{padding:8px 16px;font-size:9px;letter-spacing:.18em;border-radius:20px;cursor:pointer;font-family:'Share Tech Mono',monospace;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.15));border:1px solid rgba(255,255,255,.1);color:var(--silver-dim);transition:all .2s}
-.rec-btn:disabled{opacity:.35;cursor:not-allowed}
-.rec-btn.recording{border-color:rgba(244,114,182,.55);color:var(--rose);background:linear-gradient(180deg,rgba(244,114,182,.25),rgba(244,114,182,.08));animation:ns-pulse 1.2s ease-in-out infinite}
-.rec-time{font-family:'Orbitron',sans-serif;font-size:11px;color:var(--silver-dim);min-width:46px;text-align:center}
-.rec-dl{font-size:9px;letter-spacing:.16em;color:var(--lavender);text-decoration:none;border-bottom:1px solid rgba(192,132,252,.4)}
-.rec-play{display:block;width:calc(100% - 32px);margin:4px 16px 8px;height:34px}
-.selftest-banner{margin:10px 16px 0;padding:10px 12px;border-radius:8px;font-size:9px;letter-spacing:.1em;line-height:1.7;border:1px solid rgba(129,140,248,.3);background:rgba(129,140,248,.07);color:var(--silver);white-space:pre-wrap;position:relative;z-index:1}
-@media (max-width:420px){.eng-grid{grid-template-columns:repeat(2,1fr)}}
-/* ══════════════════════════════════════════════
-   OVERLAY MODE
-══════════════════════════════════════════════ */
-body.overlay-mode{background:transparent!important}
-body.overlay-mode .stars{display:none}
-body.overlay-mode .nebula{display:none}
-body.overlay-mode .header{display:none}
-body.overlay-mode .footer{display:none}
-body.overlay-mode .presets{display:none}
-body.overlay-mode .controls{display:none}
-body.overlay-mode .panel{background:rgba(14,10,30,.25)!important;backdrop-filter:blur(28px) saturate(2)}
+.sheet{position:fixed;inset:0;z-index:10;display:none;align-items:flex-start;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 16px 20px;overflow-y:auto;background:rgba(6,20,18,.88)}
+.sheet .card{width:100%;max-width:460px}
+.drop{width:100%;margin-top:14px;padding:22px 14px;border:3px dashed var(--ink-soft)!important;background:none!important;color:var(--ink)!important}
+#vidInfo{gap:4px 14px;flex-wrap:wrap;margin-top:10px;color:var(--ink-soft)}
+#vidParamRow,#vidProgWrap{margin-top:16px}
+#vidProcessBtn{width:100%;margin-top:14px;font-size:18px;min-height:52px}
+#vidErr{margin-top:12px;color:#a8321d}
+.card .track{background:#d2bd8f}.card .track>*{background:var(--pine)}
+#vidLog{font-size:13px;max-height:38px;overflow:auto;overflow-wrap:anywhere;margin-top:6px;color:var(--ink-soft)}
+.foot{margin-top:20px;text-align:center;color:var(--moss)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
   <!-- PWA META -->
-  <meta name="theme-color" content="#a855f7"/>
+  <meta name="theme-color" content="#1f4d45"/>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-  <meta name="apple-mobile-web-app-title" content="AMPLIFY"/>
+  <meta name="apple-mobile-web-app-title" content="Amplify"/>
   <link rel="manifest" href="/manifest.json"/>
   <link rel="apple-touch-icon" href="/icon-192.png"/>
   <link rel="icon" type="image/svg+xml" href="/icon.svg"/>
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"/>
 </head>
 <body>
-<div class="stars"></div>
-<div class="nebula nebula-1"></div>
-<div class="nebula nebula-2"></div>
-<div class="nebula nebula-3"></div>
+<div class="wrap">
+<h1>Amplify</h1>
 
-<!-- TOP BAR -->
-<div id="topbar">
-  <div class="tb-brand">
-    <span class="tb-logo">AMPLIFY</span>
-    <span class="tb-ver">v7.0 // SENTINEL</span>
-  </div>
-  <div class="tb-right">
-    <div id="srcBadge" class="silence"><span class="badge-dot"></span><span id="srcBadgeText">AWAITING</span></div>
-    <button class="tb-btn" id="overlayBtn" onclick="toggleOverlay()">⊞ OVERLAY</button>
-    <button class="tb-btn" id="ultraBtn" onclick="toggleUltra()">⚡ ULTRA</button>
-    <button class="tb-btn" id="ccBtn" onclick="toggleCC()">◉ CC</button>
-    <button class="tb-btn" id="videoBtn" onclick="openVideoModal()">🎬 VIDEO</button>
-    <button class="tb-btn" id="engageBtnTop" onclick="toggleEngage()">▶ ENGAGE</button>
+<button class="engage-btn off" id="engageBtn" onclick="toggleEngage()">
+<svg class="owl" viewBox="0 0 300 300" aria-hidden="true">
+<circle class="moon" cx="150" cy="146" r="128" fill="#ffe3a0"/>
+<g fill="#f3cc7a"><circle cx="66" cy="112" r="15"/><circle cx="232" cy="92" r="20"/><circle cx="88" cy="190" r="9"/><circle cx="206" cy="44" r="8"/></g>
+<g class="waves" fill="none" stroke="#b5552f" stroke-width="7" stroke-linecap="round"><path d="M70 118q-14 24 0 48"/><path d="M48 104q-24 38 0 76"/><path d="M230 118q14 24 0 48"/><path d="M252 104q24 38 0 76"/></g>
+<path d="M2 246q70-16 148-8t148-10v18q-78 14-146 8T4 262z" fill="#5a3a26"/><path d="M232 232q18-26 42-24-10 22-42 24z" fill="#7fc29b"/>
+<g class="bird">
+<path d="M150 74c52 0 70 40 70 90 0 48-30 78-70 78s-70-30-70-78c0-50 18-90 70-90z" fill="#8a5a3b"/>
+<path class="wing" d="M84 150c-10 38 2 72 26 84 6-30-2-64-26-84z" fill="#6b432b"/><path class="wing" d="M216 150c10 38-2 72-26 84-6-30 2-64 26-84z" fill="#6b432b"/>
+<path d="M150 168c26 0 38 18 38 38s-16 34-38 34-38-14-38-34 12-38 38-38z" fill="#f0d3a2"/>
+<g fill="none" stroke="#c99a63" stroke-width="4" stroke-linecap="round"><path d="M132 194q6 7 12 0M156 194q6 7 12 0M144 211q6 7 12 0"/></g>
+<path class="tuft tl" d="M98 104C88 82 86 66 90 52c16 6 30 18 38 34z" fill="#8a5a3b"/><path class="tuft tr" d="M202 104c10-22 12-38 8-52-16 6-30 18-38 34z" fill="#8a5a3b"/>
+<circle cx="121" cy="129" r="32" fill="#fff3d6"/><circle cx="179" cy="129" r="32" fill="#fff3d6"/>
+<g class="open"><circle cx="123" cy="130" r="18" fill="#241a12"/><circle cx="177" cy="130" r="18" fill="#241a12"/><circle cx="130" cy="123" r="6" fill="#fff"/><circle cx="184" cy="123" r="6" fill="#fff"/></g>
+<g class="shut" fill="none" stroke="#241a12" stroke-width="6" stroke-linecap="round"><path d="M104 130q17 14 34 0M162 130q17 14 34 0"/></g>
+<path d="M150 138l12 14-12 18-12-18z" fill="#f29c2e"/>
+<g stroke="#f29c2e" stroke-width="8" stroke-linecap="round"><path d="M128 236v12M140 238v11M160 238v11M172 236v12"/></g></g>
+<g class="zzz" fill="none" stroke="#8a5a3b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M214 70h16l-16 18h16"/><path d="M240 44h11l-11 13h11"/></g>
+</svg>
+
+<span class="go" id="goLabel">Start listening</span>
+</button>
+
+<p class="status-label" id="statusLabel" role="status">Pop your headphones in, then wake the owl.</p>
+<div class="error-banner" id="errBanner" role="alert" style="display:none"></div>
+
+<p class="ask">What are we listening to?</p>
+<div class="preset-buttons" id="presetBtns"></div>
+
+<div class="quick">
+  <button id="ultraBtn" onclick="toggleUltra()" aria-pressed="false">Extra loud</button>
+  <button class="rec-btn" id="recBtn" onclick="toggleRecord()" disabled>Record</button>
+  <button id="ccBtn" onclick="toggleCC()" aria-pressed="false">Captions</button>
+</div>
+
+<div class="card" id="recCard" hidden>
+  <h2>Your recording</h2>
+  <audio id="recPlay" controls></audio>
+  <a class="rec-dl" id="recDl">Save it</a>
+</div>
+
+<div class="card" id="ccWrap" style="display:none">
+  <div class="head"><h2>Captions</h2><span class="cc-status" id="ccStatus" role="status"></span></div>
+  <div class="cc-box" id="ccBox"><div class="cc-history" id="ccHistory"></div><div class="cc-live" id="ccLive"></div></div>
+  <div class="row">
+    <select id="ccLang" aria-label="Caption language" onchange="ccSetLang(this.value)">
+      <option value="en-US">English</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option>
+      <option value="pt-BR">Português</option><option value="zh-CN">中文</option><option value="ja-JP">日本語</option><option value="ar-SA">العربية</option>
+    </select>
+    <button class="cc-copy" onclick="ccCopy()">Copy</button>
+    <button class="quiet" onclick="ccClear()">Clear</button>
   </div>
 </div>
 
-<!-- VIDEO VOICE EXTRACTOR MODAL -->
-<div id="videoModalOverlay" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(7,5,15,.88);backdrop-filter:blur(6px);align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px">
-  <div id="videoModal" style="width:100%;max-width:640px;background:linear-gradient(145deg,rgba(22,15,46,.97),rgba(15,11,30,.99));border:1px solid var(--glass-border, rgba(255,255,255,.1));border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px rgba(168,85,247,.08);overflow:hidden;font-family:'Share Tech Mono',monospace;color:#e6e6fa">
+<button id="videoBtn" onclick="openVideoModal()" style="width:100%;margin-bottom:10px">Fix the sound in a video</button>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.25)">
-      <div>
-        <div style="font-size:9px;letter-spacing:.3em;color:#a855f7;opacity:.8">VIDEO VOICE EXTRACTOR</div>
-        <div style="font-size:15px;font-weight:700;font-family:'Orbitron',sans-serif;color:#fff;margin-top:2px">ELIMINATE NOISE · AMPLIFY VOICE</div>
-      </div>
-      <button onclick="closeVideoModal()" style="width:28px;height:28px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#c084fc;cursor:pointer;font-size:14px;border-radius:3px">✕</button>
+<details>
+  <summary>Tweak the sound</summary>
+  <div class="in">
+    <div class="controls" id="controls"></div>
+    <div>
+      <div class="line"><span>Scrub out noise</span><b id="nsStrengthVal">60%</b></div>
+      <input type="range" id="nsStrength" aria-label="Scrub out noise" min="0" max="100" value="60" oninput="setDenoiseStrength(this.value);updatePct(this)">
+      <div class="row"><button class="ns-btn active" id="nsBtn" onclick="toggleDenoise()">Scrubbing: on</button><button onclick="relearnNoise()">Relearn the room</button></div>
     </div>
-
-    <div style="padding:18px">
-      <div style="font-size:9px;letter-spacing:.15em;color:#9090b8;margin-bottom:10px;line-height:1.6">
-        UPLOAD ANY VIDEO (UP TO 2GB). WE EXTRACT THE AUDIO, AUTO-DETECT THE NOISE FLOOR, GATE OUT EVERYTHING THAT ISN'T HUMAN VOICE, AMPLIFY WHAT REMAINS, AND REMUX IT BACK INTO YOUR VIDEO — FULLY IN-BROWSER, NOTHING UPLOADED TO ANY SERVER.
-      </div>
-
-      <div id="vidDropzone" style="border:1.5px dashed rgba(168,85,247,.35);background:rgba(168,85,247,.04);border-radius:4px;padding:24px;text-align:center;margin-bottom:14px;cursor:pointer;transition:all .2s" onclick="document.getElementById('vidFile').click()">
-        <input type="file" id="vidFile" accept="video/*" style="display:none" onchange="onVidFileSelected(this)"/>
-        <div style="font-size:24px;margin-bottom:8px">🎬</div>
-        <div id="vidFileLabel" style="font-size:10px;letter-spacing:.12em;color:#c9b8f0">DROP VIDEO OR TAP TO BROWSE</div>
-        <div style="font-size:8px;letter-spacing:.1em;color:#6a5a8a;margin-top:6px">MP4 · MOV · WEBM · MKV — UP TO 2GB</div>
-      </div>
-
-      <div id="vidInfo" style="display:none;margin-bottom:14px;display:flex;gap:6px;flex-wrap:wrap">
-        <div style="padding:4px 10px;border:1px solid rgba(168,85,247,.25);background:rgba(168,85,247,.06);font-size:8px;letter-spacing:.1em;border-radius:3px"><span style="color:#9090b8">FILE </span><span style="color:#fff" id="vidName">--</span></div>
-        <div style="padding:4px 10px;border:1px solid rgba(168,85,247,.25);background:rgba(168,85,247,.06);font-size:8px;letter-spacing:.1em;border-radius:3px"><span style="color:#9090b8">SIZE </span><span style="color:#c084fc" id="vidSize">--</span></div>
-        <div style="padding:4px 10px;border:1px solid rgba(168,85,247,.25);background:rgba(168,85,247,.06);font-size:8px;letter-spacing:.1em;border-radius:3px"><span style="color:#9090b8">DURATION </span><span style="color:#c084fc" id="vidDur">--</span></div>
-      </div>
-
-      <!-- Strength / Sensitivity sliders -->
-      <div id="vidParamRow" style="display:none;margin-bottom:14px">
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:8px;letter-spacing:.15em;color:#9090b8">NOISE SUPPRESSION</span><span style="font-size:9px;color:#c084fc" id="vidStrV">65%</span></div>
-        <input type="range" id="vidStr" min="0.3" max="0.99" step="0.01" value="0.65" oninput="vidStrength=parseFloat(this.value);document.getElementById('vidStrV').textContent=Math.round(this.value*100)+'%'" style="width:100%;height:3px;margin-bottom:10px"/>
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:8px;letter-spacing:.15em;color:#9090b8">VOICE BOOST</span><span style="font-size:9px;color:#c084fc" id="vidBoostV">5.0×</span></div>
-        <input type="range" id="vidBoost" min="1" max="10" step="0.1" value="2.0" oninput="vidBoost=parseFloat(this.value);document.getElementById('vidBoostV').textContent=parseFloat(this.value).toFixed(1)+'×'" style="width:100%;height:3px"/>
-      </div>
-
-      <button id="vidProcessBtn" onclick="processVideo()" disabled
-        style="width:100%;padding:13px;font-size:10px;letter-spacing:.25em;font-weight:700;font-family:'Orbitron',sans-serif;
-        border:1px solid rgba(168,85,247,.4);background:linear-gradient(135deg,rgba(168,85,247,.15),rgba(232,121,249,.08));
-        color:#fff;cursor:not-allowed;opacity:.4;border-radius:4px;margin-bottom:12px;transition:all .2s">
-        ▶ EXTRACT &amp; AMPLIFY VOICE
-      </button>
-
-      <div id="vidProgWrap" style="display:none;margin-bottom:12px">
-        <div style="display:flex;justify-content:space-between;margin-bottom:5px">
-          <span style="font-size:8px;letter-spacing:.15em;color:#c9b8f0" id="vidStageTxt">// IDLE</span>
-          <span style="font-size:9px;color:#c084fc" id="vidPct">0%</span>
-        </div>
-        <div style="height:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);overflow:hidden;border-radius:4px">
-          <div id="vidProgBar" style="height:100%;width:0%;background:linear-gradient(90deg,#a855f7,#e879f9);box-shadow:0 0 10px rgba(168,85,247,.6);transition:width .3s"></div>
-        </div>
-        <div style="font-size:7px;color:#6a5a8a;letter-spacing:.08em;margin-top:5px;max-height:40px;overflow-y:auto" id="vidLog"></div>
-      </div>
-
-      <div id="vidErr" style="display:none;margin-bottom:10px;padding:9px 12px;border:1px solid rgba(244,114,182,.3);background:rgba(244,114,182,.06);font-size:9px;color:#f472b6;letter-spacing:.08em;border-radius:3px"></div>
-
-      <div id="vidResult" style="display:none">
-        <div style="font-size:9px;letter-spacing:.15em;color:#a78bfa;margin-bottom:8px">✓ VOICE ISOLATED &amp; AMPLIFIED</div>
-        <video id="vidPreview" controls style="width:100%;background:#000;border-radius:4px;margin-bottom:10px;max-height:280px"></video>
-        <a id="vidDownload" download="amplify_processed.mp4" style="display:block;text-decoration:none">
-          <button style="width:100%;padding:11px;font-size:9px;letter-spacing:.2em;border:1px solid rgba(168,85,247,.4);background:rgba(168,85,247,.1);color:#fff;cursor:pointer;border-radius:4px;font-family:'Share Tech Mono',monospace">↓ DOWNLOAD PROCESSED VIDEO</button>
-        </a>
-      </div>
+    <div>
+      <span>When nobody's talking</span>
+      <div class="pick" id="gateModes"><button class="gate-btn" data-gm="0" onclick="setGateMode(0)">Leave it</button><button class="gate-btn active" data-gm="1" onclick="setGateMode(1)">Soften</button><button class="gate-btn" data-gm="2" onclick="setGateMode(2)">Go silent</button></div>
+    </div>
+    <div>
+      <div class="line"><span>Wait before doing that</span><b id="gateHoldVal">250 ms</b></div>
+      <input type="range" id="gateHold" aria-label="Wait before softening" min="60" max="800" step="10" value="250" oninput="setGateHold(this.value);updatePct(this)">
+    </div>
+    <div>
+      <span>Listen for</span>
+      <div class="pick"><button class="src-switch-btn" id="srcHuman" onclick="setSourceMode('human')">People</button><button class="src-switch-btn active" id="srcAuto" onclick="setSourceMode('auto')">Anything</button><button class="src-switch-btn" id="srcMedia" onclick="setSourceMode('media')">TV or music</button></div>
+      <p id="srcModeDesc" style="margin-top:8px"></p>
+      <div class="row"><button id="muteHumanBtn" onclick="toggleMute('human')"><span id="muteHumanLabel"></span></button><button id="muteMediaBtn" onclick="toggleMute('media')"><span id="muteMediaLabel"></span></button></div>
     </div>
   </div>
-</div>
+</details>
 
-<!-- HEADER -->
-<div class="header">
-  <div class="tagline">SENTINEL AUDIO // MIDNIGHT GALAXY // v7.0</div>
-  <h1>AMPLIFY</h1>
-  <div class="sub">HUMAN VOICE ISOLATION ENGINE</div>
-</div>
-
-<!-- MAIN PANEL -->
-<div class="panel">
-  <div class="statusbar">
-    <div class="status-left">
-      <div class="pulse-ring" id="pulseRing"><div class="ring"></div></div>
-      <span class="status-label" id="statusLabel">STANDBY</span>
-    </div>
-    <span class="nf-display">NF <span id="nfVal">—</span></span>
-    <span class="voice-lock" id="voiceLock">▸ SCANNING</span>
-  </div>
-
-  <div class="error-banner" id="errBanner" style="display:none"></div>
-  <div class="ultra-badge" id="ultraBadge">⚡ ULTRA — VOICE LIFT UP TO +45dB // TARGET -14dBFS → COMP 6:1 → LIMITER -0.5dB</div>
-
-  <div class="scope-wrap">
-    <div class="scope-label">WAVEFORM</div>
+<details>
+  <summary>Nerd stats</summary>
+  <div class="in">
     <div class="scope"><canvas id="scopeCanvas"></canvas></div>
+    <div class="spectrum" id="spectrum"></div>
+    <div class="stats">
+      <div class="line">Voice over noise <b id="engSnr">–</b></div><div class="line">Noise removed <b id="engNr">–</b></div>
+      <div class="line">Voice boost <b id="engAgc">–</b></div><div class="line">Delay <b id="engLat">–</b></div>
+      <div class="line">Level in <b id="vuInVal">–</b></div><div class="line">Level out <b id="vuOutVal">–</b></div>
+    </div>
+    <div>Speech<div class="track"><div id="engVadFill"></div></div></div>
+    <div><span id="fanLabel"></span><div class="track"><div id="fanScoreFill"></div></div></div>
+    <div><div class="line">My best guess <b id="clsVerdict"></b></div><p>Just a hunch. People on TV can sound like people in the room.</p></div>
+    <div class="stats">
+      <div>Pitch wobble <b id="cPitchVal"></b><div class="track"><div id="cPitch"></div></div></div>
+      <div>Sound changes <b id="cFlatVal"></b><div class="track"><div id="cFlat"></div></div></div>
+      <div>Vowel shape <b id="cFormVal"></b><div class="track"><div id="cForm"></div></div></div>
+      <div>Little pauses <b id="cZcrVal"></b><div class="track"><div id="cZcr"></div></div></div>
+      <div>Loud and soft <b id="cDynVal"></b><div class="track"><div id="cDyn"></div></div></div>
+      <div>How sure I am <b id="cConfVal"></b><div class="track"><div id="cConf"></div></div></div>
+    </div>
+    <p id="nsBadge"></p>
   </div>
+</details>
 
-  <div class="viz">
-    <div class="spectrum-wrap">
-      <div class="spec-label">FREQUENCY SPECTRUM</div>
-      <div class="spectrum" id="spectrum"></div>
-    </div>
-    <div class="vu-wrap">
-      <div class="vu-col">
-        <div class="vu-label">IN</div>
-        <div class="vu-meter"><div class="vu-fill" id="vuIn" style="height:0%"></div>
-          <div class="vu-mark" style="bottom:80%"></div><div class="vu-mark" style="bottom:50%"></div><div class="vu-mark" style="bottom:20%"></div>
-        </div>
-        <div class="vu-val" id="vuInVal">0</div>
-      </div>
-      <div class="vu-col">
-        <div class="vu-label">OUT</div>
-        <div class="vu-meter"><div class="vu-fill" id="vuOut" style="height:0%"></div>
-          <div class="vu-mark" style="bottom:80%"></div><div class="vu-mark" style="bottom:50%"></div><div class="vu-mark" style="bottom:20%"></div>
-        </div>
-        <div class="vu-val" id="vuOutVal">0</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="classifier">
-    <div class="cls-header">SOURCE CLASSIFIER <span id="clsFrameCount">WARMUP</span></div>
-    <div class="cls-grid">
-      <div class="cls-cell"><div class="cls-cell-label">PITCH VARIANCE</div><div class="cls-bar-wrap"><div class="cls-bar" id="cPitch" style="background:var(--lavender)"></div></div><div class="cls-val" id="cPitchVal">—</div></div>
-      <div class="cls-cell"><div class="cls-cell-label">SPECTRAL FLUX</div><div class="cls-bar-wrap"><div class="cls-bar" id="cFlat" style="background:var(--indigo)"></div></div><div class="cls-val" id="cFlatVal">—</div></div>
-      <div class="cls-cell"><div class="cls-cell-label">FORMANT ENERGY</div><div class="cls-bar-wrap"><div class="cls-bar" id="cForm" style="background:var(--pink)"></div></div><div class="cls-val" id="cFormVal">—</div></div>
-      <div class="cls-cell"><div class="cls-cell-label">SILENCE BURSTS</div><div class="cls-bar-wrap"><div class="cls-bar" id="cZcr" style="background:var(--lavender)"></div></div><div class="cls-val" id="cZcrVal">—</div></div>
-      <div class="cls-cell"><div class="cls-cell-label">DYNAMICS</div><div class="cls-bar-wrap"><div class="cls-bar" id="cDyn" style="background:var(--indigo)"></div></div><div class="cls-val" id="cDynVal">—</div></div>
-      <div class="cls-cell"><div class="cls-cell-label">CONFIDENCE</div><div class="cls-bar-wrap"><div class="cls-bar" id="cConf" style="background:var(--steel-hi)"></div></div><div class="cls-val" id="cConfVal">—</div></div>
-    </div>
-    <div class="cls-verdict" id="clsVerdict">AWAITING SIGNAL</div>
-  </div>
-
-  <div class="src-switch">
-    <button class="src-switch-btn active-auto" id="srcHuman" onclick="setSourceMode('human')">
-      <span class="src-switch-label">LOCK TO</span>◈ HUMAN VOICE
-    </button>
-    <button class="src-switch-btn active-auto" id="srcAuto" onclick="setSourceMode('auto')">
-      <span class="src-switch-label">MODE</span>⟳ AUTO DETECT
-    </button>
-    <button class="src-switch-btn active-auto" id="srcMedia" onclick="setSourceMode('media')">
-      <span class="src-switch-label">LOCK TO</span>◈ MEDIA / TV
-    </button>
-  </div>
-  <div class="src-mode-desc" id="srcModeDesc">AUTO — classifier determines source type in real time</div>
-
-  <div class="mute-strip">
-    <button class="mute-btn" id="muteHumanBtn" onclick="toggleMute('human')">
-      <span class="mute-icon">🎙</span><span id="muteHumanLabel">MUTE HUMAN</span>
-    </button>
-    <button class="mute-btn" id="muteMediaBtn" onclick="toggleMute('media')">
-      <span class="mute-icon">📺</span><span id="muteMediaLabel">MUTE MEDIA</span>
-    </button>
-  </div>
-
-  <!-- VOICE ENGINE v7 — spectral denoise + VAD gate + voice lift -->
-  <div class="ns-panel" id="enginePanel">
-    <div class="ns-header">
-      VOICE ENGINE
-      <span class="ns-badge" id="nsBadge">ENGINE: IDLE</span>
-    </div>
-
-    <div class="eng-grid">
-      <div class="eng-cell"><div class="eng-k">VOICE / NOISE</div><div class="eng-v" id="engSnr">—</div></div>
-      <div class="eng-cell"><div class="eng-k">NOISE CUT</div><div class="eng-v" id="engNr">—</div></div>
-      <div class="eng-cell"><div class="eng-k">VOICE LIFT</div><div class="eng-v" id="engAgc">—</div></div>
-      <div class="eng-cell"><div class="eng-k">DELAY</div><div class="eng-v" id="engLat">—</div></div>
-    </div>
-
-    <div class="eng-vad">
-      <span class="eng-k">SPEECH</span>
-      <div class="eng-vad-bar"><div class="eng-vad-fill" id="engVadFill"></div></div>
-      <span class="eng-gate" id="engGate">GATE —</span>
-    </div>
-
-    <div class="fan-badge" id="fanBadge">
-      <span class="fan-label" id="fanLabel">NO STEADY NOISE</span>
-      <div class="fan-score-bar"><div class="fan-score-fill" id="fanScoreFill"></div></div>
-    </div>
-    <div class="ns-targets">
-      <div class="ns-target" id="tgtFan"><span class="tgt-dot"></span>FAN</div>
-      <div class="ns-target" id="tgtAC"><span class="tgt-dot"></span>A/C</div>
-      <div class="ns-target" id="tgtBlower"><span class="tgt-dot"></span>BLOWER</div>
-      <div class="ns-target" id="tgtHVAC"><span class="tgt-dot"></span>HVAC</div>
-    </div>
-
-    <div class="ns-controls">
-      <button class="ns-btn active" id="nsBtn" onclick="toggleDenoise()">◉ DENOISE ON</button>
-      <button class="ns-cal-btn" id="nsCalBtn" onclick="relearnNoise()">⊕ RE-LEARN ROOM</button>
-    </div>
-
-    <div class="gate-modes" id="gateModes">
-      <span class="ns-slider-label">GATE</span>
-      <button class="gate-btn" data-gm="0" onclick="setGateMode(0)">OFF</button>
-      <button class="gate-btn active" data-gm="1" onclick="setGateMode(1)">SOFT</button>
-      <button class="gate-btn" data-gm="2" onclick="setGateMode(2)">HARD · VOICE ONLY</button>
-    </div>
-
-    <div class="ns-slider-row">
-      <span class="ns-slider-label">STRENGTH</span>
-      <input type="range" id="nsStrength" min="0" max="100" step="1" value="70" oninput="setDenoiseStrength(this.value);updatePct(this)" style="flex:1"/>
-      <span class="ns-slider-val" id="nsStrengthVal">70%</span>
-    </div>
-    <div class="ns-slider-row">
-      <span class="ns-slider-label">HOLD</span>
-      <input type="range" id="gateHold" min="60" max="800" step="10" value="220" oninput="setGateHold(this.value);updatePct(this)" style="flex:1"/>
-      <span class="ns-slider-val" id="gateHoldVal">220ms</span>
-    </div>
-
-    <div class="ns-instructions">
-      Learns your room on its own and keeps tracking it. <b>RE-LEARN</b> with only the noise running for a fresh print (1 s).
-      <b>SOFT</b> dips the gaps between words, <b>HARD</b> keeps the output silent unless someone is speaking.
-    </div>
-  </div>
-
-  <div class="chain" id="chainDisplay">
-    <div class="chain-node" id="cn0">HP · EQ</div><div class="chain-arrow">→</div>
-    <div class="chain-node" id="cn1">DENOISE</div><div class="chain-arrow">→</div>
-    <div class="chain-node" id="cn2">VAD GATE</div><div class="chain-arrow">→</div>
-    <div class="chain-node" id="cn3">VOICE LIFT</div><div class="chain-arrow">→</div>
-    <div class="chain-node" id="cn4">COMP</div><div class="chain-arrow">→</div>
-    <div class="chain-node" id="cn5">LIMIT -1dB</div><div class="chain-arrow">→</div>
-    <div class="chain-node" id="cn6">OUT</div>
-  </div>
-
-  <div class="presets">
-    <div class="preset-label">PRESETS</div>
-    <div class="preset-buttons" id="presetBtns"></div>
-  </div>
-  <div class="controls" id="controls"></div>
-
-  <div class="engage-wrap">
-    <button class="engage-btn off" id="engageBtn" onclick="toggleEngage()">ENGAGE</button>
-  </div>
-  <div class="rec-strip">
-    <button class="rec-btn" id="recBtn" onclick="toggleRecord()" disabled>⏺ RECORD</button>
-    <span class="rec-time" id="recTime">00:00</span>
-    <a class="rec-dl" id="recDl" style="display:none">⤓ SAVE CLIP</a>
-  </div>
-  <audio class="rec-play" id="recPlay" controls style="display:none"></audio>
+<p class="foot">Recording someone? Ask them first.</p>
 </div>
 
-<!-- CC PANEL -->
-<div class="cc-wrap" id="ccWrap" style="display:none">
-  <div class="cc-bar">
-    <span class="cc-label">CC // LIVE TRANSCRIPTION</span>
-    <div class="cc-controls">
-      <select class="cc-lang" id="ccLang" onchange="ccSetLang(this.value)">
-        <option value="en-US">EN</option><option value="es-ES">ES</option>
-        <option value="fr-FR">FR</option><option value="de-DE">DE</option>
-        <option value="pt-BR">PT</option><option value="zh-CN">ZH</option>
-        <option value="ja-JP">JA</option><option value="ar-SA">AR</option>
-      </select>
-      <button class="cc-copy" onclick="ccCopy()">COPY</button>
-      <button class="cc-clear" onclick="ccClear()">CLR</button>
+<div class="sheet" id="videoModalOverlay" onclick="if(event.target===this)closeVideoModal()">
+  <div class="card" id="videoModal" role="dialog" aria-modal="true" aria-labelledby="vidTitle">
+    <div class="head"><h2 id="vidTitle">Fix the sound in a video</h2><button class="quiet" onclick="closeVideoModal()">Close</button></div>
+    <p>Pick a video and I'll bring the voices up and push everything else down. It never leaves your device.</p>
+    <button class="drop" id="vidDropzone" onclick="document.getElementById('vidFile').click()"><span id="vidFileLabel">Choose a video</span></button>
+    <input type="file" id="vidFile" accept="video/*" hidden onchange="onVidFileSelected(this)">
+    <div id="vidInfo" style="display:none"><span id="vidSize"></span><span id="vidDur"></span></div>
+    <div id="vidParamRow" style="display:none">
+      <div class="line"><span>Scrub out noise</span><b id="vidStrV">65%</b></div>
+      <input type="range" id="vidStr" aria-label="Scrub out noise" min="0.3" max="0.99" step="0.01" value="0.65" oninput="vidStrength=+this.value;document.getElementById('vidStrV').textContent=Math.round(this.value*100)+'%';updatePct(this)">
+      <div class="line"><span>Voice boost</span><b id="vidBoostV">2.0×</b></div>
+      <input type="range" id="vidBoost" aria-label="Voice boost" min="1" max="10" step="0.1" value="2" oninput="vidBoost=+this.value;document.getElementById('vidBoostV').textContent=(+this.value).toFixed(1)+'×';updatePct(this)">
+    </div>
+    <button id="vidProcessBtn" onclick="processVideo()" disabled>Fix it</button>
+    <div id="vidProgWrap" style="display:none">
+      <div class="line"><span id="vidStageTxt"></span><b id="vidPct">0%</b></div>
+      <div class="track"><div id="vidProgBar"></div></div>
+      <div id="vidLog"></div>
+    </div>
+    <div id="vidErr" role="alert" style="display:none"></div>
+    <div id="vidResult" style="display:none">
+      <video id="vidPreview" controls playsinline></video>
+      <a class="save" id="vidDownload" download="amplify.mp4">Save the video</a>
     </div>
   </div>
-  <div class="cc-box" id="ccBox">
-    <div class="cc-status" id="ccStatus">IDLE</div>
-    <div class="cc-live" id="ccLive"></div>
-    <div class="cc-history" id="ccHistory"></div>
-  </div>
 </div>
-
-<div class="footer">HP → EQ → SPECTRAL DENOISE → VAD GATE → VOICE LIFT → LIMITER // CLASSIFIER // CC // AUDIOWORKLET v7.0</div>
 
 <script>
 function AMP_DSP_CORE(){
@@ -1058,16 +270,18 @@ function AMP_DSP_CORE(){
   // Runs inside the AudioWorklet (live mic), the ScriptProcessor
   // fallback (old browsers) and the offline video renderer.
   //
-  // Per hop (STFT 512 / hop 256, sqrt-Hann, 50% overlap):
-  //   1. SPP-MMSE noise tracking   — Gerkmann & Hendriks 2012, no calibration needed
-  //   2. Log-MMSE (LSA) gain        — decision-directed a-priori SNR
-  //   3. SPP-weighted gain floor    — OM-LSA style, kills musical noise
-  //   4. Speech-band VAD            — SPP + SNR + level, hysteresis + hold
+  // Per hop (STFT 1024 / hop 256, sqrt-Hann, 75% overlap):
+  //   1. SPP-MMSE noise tracking   — Gerkmann & Hendriks 2012
+  //   2. Wiener gain                — decision-directed a-priori SNR
+  //   3. Voice detector             — best two ~400 Hz slices, not the band
+  //                                   average: quiet speech clears the noise
+  //                                   in only a few places
+  //   4. Feedback guard             — ducks one pure tone that will not move
   // Per sample (after overlap-add):
-  //   5. VAD gate (OFF/SOFT/HARD)   — 5 ms attack / 50 ms release
-  //   6. Speech-gated AGC           — lifts quiet voices, never lifts silence
+  //   5. Gate (OFF/SOFT/HARD)       — 5 ms attack / 50 ms release
+  //   6. Voice lift                 — follows detected speech only
   //   7. RMS compressor             — evens syllables
-  //   8. Lookahead peak limiter     — 1.5 ms, -1 dBFS ceiling
+  //   8. Lookahead peak limiter     — 1.5 ms, hard ceiling
   // ═══════════════════════════════════════════════════════════════
 
   const LN10_20 = Math.LN10 / 20;
@@ -1076,17 +290,9 @@ function AMP_DSP_CORE(){
   const clamp   = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
   const tauCoef = (sec, rate) => sec > 0 ? Math.exp(-1 / (sec * rate)) : 0;
 
-  // Exponential integral E1(x), x > 0 (Abramowitz & Stegun 5.1.53 / 5.1.56)
-  function expint(x){
-    if(x <= 0) return 40;
-    if(x < 1){
-      return -0.57721566 - Math.log(x) + x*(0.99999193 + x*(-0.24991055 + x*(0.05519968 + x*(-0.00976004 + x*0.00107857))));
-    }
-    if(x > 60) return 0;
-    const n = x*x + 2.334733*x + 0.250621;
-    const d = x*x + 3.330657*x + 1.681534;
-    return Math.exp(-x) / x * (n / d);
-  }
+  // Slice presence in steady noise stays under this 99% of the time.
+  const VOICE_ON = 0.195;
+  const LEARN_SEC = 0.5;
 
   // ── Radix-2 complex FFT, in place ──
   class FFT {
@@ -1134,26 +340,27 @@ function AMP_DSP_CORE(){
 
   const DEFAULTS = {
     denoise: true,        // spectral noise suppression on/off
-    strength: 0.7,        // 0..1 — over-subtraction + gain floor depth
-    gateMode: 1,          // 0 OFF · 1 SOFT (-18 dB) · 2 HARD (silence)
-    gateThresholdDb: -62, // absolute speech-band level floor for the gate
-    holdMs: 220,          // gate hang time after speech stops
+    strength: 0.6,        // 0..1 — how far noise bins are turned down (-6…-30 dB)
+    gateMode: 1,          // 0 OFF · 1 SOFT (-9 dB) · 2 HARD (silence)
+    gateThresholdDb: -85, // absolute speech-band level floor for the gate
+    holdMs: 250,          // gate hang time after speech stops
     agc: true,
     agcTargetDb: -20,     // speech loudness target (dBFS RMS)
     agcMaxGainDb: 30,     // most lift a quiet voice can get
     compThresholdDb: -18,
     compRatio: 3,
-    limiterCeilingDb: -1,
+    limiterCeilingDb: -6,
     outputGainDb: 0,
-    bandLowHz: 250,       // speech band used by the VAD
-    bandHighHz: 3800,
+    howlGuard: true,      // duck on acoustic feedback
+    bandLowHz: 120,       // speech band used by the voice detector
+    bandHighHz: 4000,
   };
 
   class VoiceEngine {
     constructor(sampleRate, opts){
       const sr = this.sr = sampleRate;
-      this.N = sr > 64000 ? 1024 : 512;
-      this.H = this.N >> 1;
+      this.N = sr > 64000 ? 2048 : 1024;
+      this.H = this.N >> 2;
       this.bins = this.N / 2 + 1;
       this.fft = new FFT(this.N);
       this.win = new Float32Array(this.N);
@@ -1161,11 +368,9 @@ function AMP_DSP_CORE(){
       this.p = Object.assign({}, DEFAULTS);
       const hopSec = this.H / sr;
       // Noise-tracker constants from the paper (per 16 ms) as time constants.
-      // DD smoothing tuned on synthetic speech: 0.96 per 5.3 ms hop keeps
-      // syllable onsets intact (less clipping than the textbook 0.98/16 ms).
-      this.aNoise = Math.exp(-hopSec / 0.072);
-      this.aSpp   = Math.exp(-hopSec / 0.152);
-      this.aDD    = Math.pow(0.96, hopSec / 0.00533);
+      this.aNoise = Math.pow(0.8, hopSec / 0.016);
+      this.aSpp   = Math.pow(0.9, hopSec / 0.016);
+      this.aDD    = Math.pow(0.98, hopSec / 0.008);
       this.allocate();
       this.latency = this.N + this.limLen + 1;   // STFT + limiter lookahead
       this.setParams(opts || {});
@@ -1183,7 +388,7 @@ function AMP_DSP_CORE(){
       this.sppAvg = new Float64Array(B);
       this.prevA2 = new Float64Array(B);
       this.gain   = new Float64Array(B);
-      this.gTmp   = new Float64Array(B);
+      this.spp    = new Float64Array(B);
       this.calAcc = new Float64Array(B);
       this.outFifo = new Float32Array(this.H);
       const L = this.limLen = Math.max(8, Math.round(0.0015 * this.sr));
@@ -1198,13 +403,15 @@ function AMP_DSP_CORE(){
       this.noise.fill(0); this.sppAvg.fill(0); this.prevA2.fill(0); this.gain.fill(1);
       this.inPos = 0;        // samples collected toward the next hop
       this.frames = 0;
-      this.initFrames = Math.max(6, Math.round(0.08 * this.sr / this.H));
+      this.initFrames = Math.max(6, Math.round(LEARN_SEC * this.sr / this.H));
       this.calFrames = 0; this.calTarget = 0;
       // VAD
-      this.vadScore = 0; this.gateOpen = false; this.openRun = 0; this.holdLeft = 0;
+      this.vadScore = 0; this.gateOpen = false; this.holdLeft = 0; this.silentSec = 0;
       this.gateG = 1; this.gateTarget = 1;
       // AGC
-      this.agcDb = 0; this.agcLin = 1; this.agcLinPrev = 1; this.agcCur = 1; this.agcStep = 0; this.speechLvl = -40;
+      this.agcDb = 0; this.agcLin = 1; this.agcLinPrev = 1; this.agcCur = 1; this.agcStep = 0; this.speechPow = 0;
+      // Feedback guard
+      this.howlBin = -1; this.howlSec = 0; this.howlDb = 0; this.howlPk = 0; this.howls = 0;
       // Compressor / limiter
       this.compEnv = 1e-6; this.compG = 1;
       this.limG = 1; this.limMin = 1; this.lastGr = 0; this.limPos = 0; this.limRing.fill(0); this.limNeed.fill(1);
@@ -1218,10 +425,10 @@ function AMP_DSP_CORE(){
     setParams(o){
       Object.assign(this.p, o);
       const p = this.p, sr = this.sr;
-      this.beta = 1 + 0.5 * clamp(p.strength, 0, 1);                 // mild noise over-estimate
-      this.gMin = dbToLin(-8 - 22 * clamp(p.strength, 0, 1));         // -8 … -30 dB floor
-      this.gateDepth = p.gateMode === 2 ? 0 : p.gateMode === 1 ? dbToLin(-18) : 1;
+      this.gMin = dbToLin(-6 - 24 * clamp(p.strength, 0, 1));
+      this.gateDepth = p.gateMode === 2 ? 0 : p.gateMode === 1 ? dbToLin(-9) : 1;
       this.holdFrames = Math.round((p.holdMs / 1000) * sr / this.H);
+      this.slice = Math.max(4, Math.round(400 * this.N / sr));
       this.kLo = Math.max(1, Math.floor(p.bandLowHz * this.N / sr));
       this.kHi = Math.min(this.bins - 1, Math.ceil(p.bandHighHz * this.N / sr));
       this.gateAtk = tauCoef(0.005, sr);
@@ -1246,7 +453,8 @@ function AMP_DSP_CORE(){
     process(input, output){
       const H = this.H, n = input.length;
       for(let i = 0; i < n; i++){
-        this.inBuf[this.N - H + this.inPos] = input[i];
+        const x = input[i];
+        this.inBuf[this.N - H + this.inPos] = x - x === 0 ? x : 0;   // NaN / Infinity would poison every later frame
         output[i] = this.sampleOut(this.outFifo[this.inPos]);
         if(++this.inPos === H){
           this.inPos = 0;
@@ -1270,7 +478,8 @@ function AMP_DSP_CORE(){
       const learning = this.frames <= this.initFrames;
       if(learning){
         const w = 1 / this.frames;
-        for(let k = 0; k < B; k++) noise[k] += (P[k] - noise[k]) * w;
+        // Someone may talk while the room is learned: refuse sudden jumps.
+        for(let k = 0; k < B; k++) noise[k] += ((this.frames > 12 ? Math.min(P[k], noise[k] * 6) : P[k]) - noise[k]) * w;
       }
       if(this.calTarget){
         this.calFrames++;
@@ -1284,12 +493,12 @@ function AMP_DSP_CORE(){
       // ── SPP-MMSE noise tracking + speech presence ──
       const xiH1 = 31.6227766, c1 = 1 + xiH1, c2 = xiH1 / (1 + xiH1);
       const aN = this.aNoise, aS = this.aSpp;
-      const spp = this.gTmp;           // reuse buffer: speech presence per bin
+      const spp = this.spp;
       for(let k = 0; k < B; k++){
         const nk = noise[k] > 1e-14 ? noise[k] : 1e-14;
         let s = 1 / (1 + c1 * Math.exp(-(P[k] / nk) * c2));
         this.sppAvg[k] = aS * this.sppAvg[k] + (1 - aS) * s;
-        if(this.sppAvg[k] > 0.99 && s > 0.99) s = 0.99;
+        if(this.sppAvg[k] > 0.99 && s > 0.99) s = 0.99;   // avoids a stuck floor after a level step
         spp[k] = s;
         if(!learning && !this.calTarget){
           const en = (1 - s) * P[k] + s * nk;
@@ -1299,37 +508,39 @@ function AMP_DSP_CORE(){
 
       // ── frame statistics (speech band, pre-suppression) ──
       const scale = 4 / (N * N);       // one-sided power → mean-square (sqrt-Hann, Parseval)
-      let pBand = 0, nBand = 0, sBand = 0, pAll = 0, nAll = 0, nLow = 0;
+      let pBand = 0, nBand = 0, pAll = 0, nAll = 0, nLow = 0;
+      let sPres = 0, sN = 0, sPow = 0, sNoise = 0, bestSnr = 1e-3, best = 0, second = 0, peak = 0, peakBin = -1;
       const kLowFan = Math.round(500 * N / this.sr);
       for(let k = 1; k < B; k++){
         pAll += P[k]; nAll += noise[k];
+        if(k > 1 && P[k] > peak){ peak = P[k]; peakBin = k; }
         if(k <= kLowFan) nLow += noise[k];
-        if(k >= this.kLo && k <= this.kHi){ pBand += P[k]; nBand += noise[k]; sBand += spp[k]; }
-      }
-      const bandBins = this.kHi - this.kLo + 1;
-      const lvlDb = powDb(pBand * scale), noiseDb = powDb(nBand * scale);
-      const snrDb = powDb(Math.max(pBand - nBand, 1e-20) / Math.max(nBand, 1e-20));
-      const sppMean = sBand / bandBins;
-
-      // ── spectral gain: log-MMSE with SPP-weighted floor ──
-      let pOut = 0;
-      if(p.denoise && !learning){
-        const beta = this.beta, gMin = this.gMin, aDD = this.aDD, g = this.gTmp2 || (this.gTmp2 = new Float64Array(B));
-        for(let k = 0; k < B; k++){
-          const nk = Math.max(noise[k] * beta, 1e-14);
-          const gamma = P[k] / nk;
-          let xi = aDD * this.prevA2[k] / nk + (1 - aDD) * Math.max(gamma - 1, 0);
-          if(xi < 0.0032) xi = 0.0032;          // -25 dB a-priori floor
-          const v = xi / (1 + xi) * gamma;
-          let G = xi / (1 + xi) * Math.exp(0.5 * expint(v));
-          if(G > 1) G = 1;
-          const s = spp[k];
-          g[k] = Math.pow(G, s) * Math.pow(gMin, 1 - s);
+        if(k >= this.kLo && k <= this.kHi){
+          pBand += P[k]; nBand += noise[k];
+          sPres += this.sppAvg[k]; sPow += P[k]; sNoise += noise[k];
+          if(++sN === this.slice || k === this.kHi){
+            const v = sPres / sN;
+            if(v > best){ second = best; best = v; } else if(v > second) second = v;
+            bestSnr = Math.max(bestSnr, sPow / Math.max(sNoise, 1e-20));
+            sPres = 0; sN = 0; sPow = 0; sNoise = 0;
+          }
         }
-        // 3-tap frequency smoothing — suppresses isolated "musical" tones
-        gain[0] = g[0]; gain[B - 1] = g[B - 1];
-        for(let k = 1; k < B - 1; k++) gain[k] = 0.25 * g[k - 1] + 0.5 * g[k] + 0.25 * g[k + 1];
-        for(let k = 0; k < B; k++){ this.prevA2[k] = gain[k] * gain[k] * P[k]; pOut += this.prevA2[k]; }
+      }
+      const lvlDb = powDb(pBand * scale), noiseDb = powDb(nBand * scale);
+      const snrDb = 0.9 * this.m.snrDb + 0.1 * Math.max(0, powDb(bestSnr));   // strongest slice, smoothed for the readout
+
+      // ── spectral gain: decision-directed Wiener with a floor ──
+      let pOut = 0;
+      if(p.denoise){
+        const gMin = this.gMin, aDD = this.aDD;
+        for(let k = 0; k < B; k++){
+          const nk = Math.max(noise[k], 1e-14);
+          const xi = aDD * this.prevA2[k] / nk + (1 - aDD) * Math.max(P[k] / nk - 1, 0);
+          const w = xi / (1 + xi);
+          this.prevA2[k] = w * w * P[k];
+          gain[k] = w > gMin ? w : gMin;
+          pOut += gain[k] * gain[k] * P[k];
+        }
       } else {
         for(let k = 0; k < B; k++){ gain[k] = 1; this.prevA2[k] = P[k]; }
         pOut = pAll + P[0];
@@ -1342,43 +553,42 @@ function AMP_DSP_CORE(){
         if(k < N / 2){ re[N - k] = re[k]; im[N - k] = -im[k]; }
       }
       this.fft.run(re, im, 1);
-      const inv = 1 / N, acc = this.outAcc;
+      const inv = 2 * H / (N * N), acc = this.outAcc;
       for(let i = 0; i < N; i++) acc[i] += re[i] * inv * win[i];
       for(let i = 0; i < H; i++) this.outFifo[i] = acc[i];
       acc.copyWithin(0, H); acc.fill(0, N - H);
 
-      // ── VAD: SPP + SNR + level, hysteresis (+3 / -2 dB) + hold ──
-      this.vadScore = 0.6 * this.vadScore + 0.4 * sppMean;
-      const thr = p.gateThresholdDb;
-      const speechy = this.vadScore > 0.5 && snrDb > 3 && lvlDb > thr + 3;
-      const quiet   = this.vadScore < 0.3 || snrDb < 1 || lvlDb < thr - 2;
-      if(learning){ this.gateOpen = true; this.holdLeft = this.holdFrames; }
-      else if(speechy){
-        if(++this.openRun >= 2){ this.gateOpen = true; this.holdLeft = this.holdFrames; }
-      } else {
-        this.openRun = 0;
-        if(quiet || !this.gateOpen){
-          if(this.holdLeft > 0) this.holdLeft--; else this.gateOpen = false;
-        }
-      }
-      this.gateTarget = p.gateMode ? (this.gateOpen ? 1 : this.gateDepth) : 1;
+      // ── voice detector: fast to open, slow to let go ──
+      const hopSec = H / this.sr;
+      const raw = learning || this.calTarget ? 0 : clamp(((best + second) / 2 - VOICE_ON) / 0.08, 0, 1);
+      this.vadScore += (raw > this.vadScore ? 0.35 : 0.1) * (raw - this.vadScore);
+      const voiced = this.vadScore > 0.35 && lvlDb > p.gateThresholdDb;
+      if(voiced){ this.gateOpen = true; this.holdLeft = this.holdFrames; }
+      else if(this.holdLeft > 0) this.holdLeft--;
+      else this.gateOpen = false;
+      this.gateTarget = p.gateMode && !this.gateOpen ? this.gateDepth : 1;
 
-      // ── AGC: adapt only while speech is present ──
-      const outFrameDb = powDb(pOut * scale);
+      // ── feedback guard: loud, near-pure tone parked on one bin ──
+      const tonal = p.howlGuard && peak > 0.45 * pAll && this.howlPk > this.ceiling * 0.25;
+      this.howlPk *= 0.9;
+      this.howlSec = tonal && Math.abs(peakBin - this.howlBin) <= 1 ? this.howlSec + hopSec : 0;
+      this.howlBin = peakBin;
+      if(this.howlSec > 0.35){ this.howlDb = -30; this.howlSec = 0; this.howls++; }
+      else this.howlDb = Math.min(0, this.howlDb + 12 * hopSec);
+
+      // ── voice lift: adapt only while speech is present ──
+      const outPow = pOut * scale;
       this.agcLinPrev = this.agcLin;
+      this.silentSec = this.gateOpen ? 0 : this.silentSec + hopSec;
       if(p.agc){
-        const hopSec = H / this.sr;
-        if(this.gateOpen && !learning && snrDb > 4){
-          const a = Math.exp(-hopSec / 0.35);
-          this.speechLvl = a * this.speechLvl + (1 - a) * outFrameDb;
-          const want = clamp(p.agcTargetDb - this.speechLvl, -12, p.agcMaxGainDb);
-          const d = want - this.agcDb;
-          const maxStep = (d > 0 ? 18 : 36) * hopSec;
-          this.agcDb += clamp(d, -maxStep, maxStep);
-        }
+        if(voiced) this.speechPow += (1 - Math.exp(-hopSec / (outPow > this.speechPow ? 0.02 : 0.4))) * (outPow - this.speechPow);
+        if(this.gateOpen && this.speechPow > 0){
+          const want = clamp(p.agcTargetDb - powDb(this.speechPow), -12, p.agcMaxGainDb);
+          this.agcDb += (1 - Math.exp(-hopSec / (want < this.agcDb ? 0.03 : 0.35))) * (want - this.agcDb);
+        } else if(this.silentSec > 1.5) this.agcDb *= Math.exp(-hopSec / 2.5);   // no high gain in an empty room
         this.agcDb = clamp(this.agcDb, -12, p.agcMaxGainDb);
       } else this.agcDb = 0;
-      this.agcLin = dbToLin(this.agcDb);
+      this.agcLin = dbToLin(this.agcDb + this.howlDb);
       this.agcStep = (this.agcLin - this.agcLinPrev) / H;
       this.agcCur = this.agcLinPrev;
 
@@ -1386,10 +596,11 @@ function AMP_DSP_CORE(){
       const m = this.m;
       m.lvlDb = lvlDb; m.noiseDb = noiseDb; m.snrDb = snrDb; m.vad = this.vadScore;
       m.gate = this.gateOpen; m.agcDb = this.agcDb; m.learning = learning; m.calibrating = !!this.calTarget;
+      m.howls = this.howls; m.howling = this.howlDb < -3;
       m.nrDb = p.denoise && !learning ? powDb(Math.max(pOut, 1e-20) / Math.max(pAll + P[0], 1e-20)) : 0;
       const fanLevel = clamp((powDb(nAll * scale) + 72) / 24, 0, 1);
       const fanShape = clamp((nLow / Math.max(nAll, 1e-20)) * 1.6, 0, 1);
-      m.fan = 0.95 * m.fan + 0.05 * fanLevel * fanShape * (1 - sppMean * 0.5);
+      m.fan = 0.95 * m.fan + 0.05 * fanLevel * fanShape;
     }
 
     // ── per-sample chain: gate → AGC → compressor → limiter ──
@@ -1432,6 +643,7 @@ function AMP_DSP_CORE(){
       if(this.limG < this.limMin) this.limMin = this.limG;
       const ao = out < 0 ? -out : out;
       if(ao > this.outPk) this.outPk = ao;
+      if(ao > this.howlPk) this.howlPk = ao;
       return out;
     }
 
@@ -1447,7 +659,7 @@ function AMP_DSP_CORE(){
     }
   }
 
-  return { FFT, VoiceEngine, expint, DEFAULTS };
+  return { FFT, VoiceEngine, DEFAULTS };
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1557,7 +769,7 @@ const AmpHost = {
 // ═══════════════════════════════════════════════════════════════
 // ENGINE CONTROLS
 // ═══════════════════════════════════════════════════════════════
-const engineState = { denoise: true, strength: 0.7, gateMode: 1, holdMs: 220 };
+const engineState = { denoise: true, strength: 0.6, gateMode: 1, holdMs: 250 };
 const liftDb = v => 20 * Math.log10(Math.max(1, v)) + 12;   // VOICE LIFT slider → max AGC gain
 
 function engineParams(){
@@ -1572,11 +784,11 @@ function engineParams(){
     agcMaxGainDb: liftDb(params.voiceBoost),
     compThresholdDb: -18,
     compRatio: 3,
-    limiterCeilingDb: -1,
+    limiterCeilingDb: -6,   // headphones: a door slam at full lift must stay bearable
   };
   if(sourceMode === 'human') p.compRatio = 4;
   if(sourceMode === 'media') p.compRatio = 2;
-  if(ultraMode) Object.assign(p, { agcTargetDb: -14, agcMaxGainDb: Math.max(p.agcMaxGainDb, 45), compThresholdDb: -22, compRatio: 6, limiterCeilingDb: -0.5 });
+  if(ultraMode) Object.assign(p, { agcTargetDb: -14, agcMaxGainDb: Math.max(p.agcMaxGainDb, 45), compThresholdDb: -22, compRatio: 6, limiterCeilingDb: -3 });
   return p;
 }
 function pushEngineParams(){ AmpHost.send({ type: 'params', params: engineParams() }); }
@@ -1585,27 +797,27 @@ function toggleDenoise(){
   engineState.denoise = !engineState.denoise;
   const b = document.getElementById('nsBtn');
   b.className = 'ns-btn' + (engineState.denoise ? ' active' : '');
-  b.textContent = engineState.denoise ? '◉ DENOISE ON' : '◎ DENOISE OFF';
-  pushEngineParams(); updateChainDisplay();
+  b.textContent = engineState.denoise ? 'Scrubbing: on' : 'Scrubbing: off';
+  pushEngineParams();
 }
 function relearnNoise(){
-  if(!active){ setError('Engage first, then re-learn with only the noise running'); return; }
+  if(!active){ setError('Wake the owl first, then try that while nobody’s talking.'); return; }
   setError(null);
   AmpHost.send({ type: 'calibrate', seconds: 1 });
 }
 function setGateMode(mode){
   engineState.gateMode = mode;
   document.querySelectorAll('#gateModes .gate-btn').forEach(b => b.classList.toggle('active', +b.dataset.gm === mode));
-  pushEngineParams(); updateChainDisplay();
+  pushEngineParams();
 }
 function setDenoiseStrength(v){
   engineState.strength = clamp01(v / 100);
   document.getElementById('nsStrengthVal').textContent = Math.round(v) + '%';
-  pushEngineParams(); updateChainDisplay();
+  pushEngineParams();
 }
 function setGateHold(v){
   engineState.holdMs = +v;
-  document.getElementById('gateHoldVal').textContent = Math.round(v) + 'ms';
+  document.getElementById('gateHoldVal').textContent = Math.round(v) + ' ms';
   pushEngineParams();
 }
 function clamp01(v){ return Math.max(0, Math.min(1, +v || 0)); }
@@ -1614,32 +826,27 @@ function updateEngineUI(){
   const m = AmpHost.metrics;
   const $ = id => document.getElementById(id);
   if(!m){ return; }
+  if(m.howls > howlsSeen){ howlsSeen = m.howls; setError('That was starting to howl, so I turned it down. Headphones will fix it.'); }
   const sysLat = ctx ? ((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000 : 0;
-  $('engSnr').textContent = m.learning ? 'LEARN' : `${Math.max(0, m.snrDb).toFixed(0)}dB`;
-  $('engNr').textContent  = engineState.denoise && !m.learning ? `${Math.max(0, -m.nrDb).toFixed(0)}dB` : '0dB';
-  $('engAgc').textContent = `${m.agcDb >= 0 ? '+' : ''}${m.agcDb.toFixed(0)}dB`;
-  $('engLat').textContent = `${(m.latencyMs + sysLat).toFixed(0)}ms`;
+  $('engSnr').textContent = m.learning ? '…' : `${Math.max(0, m.snrDb).toFixed(0)} dB`;
+  $('engNr').textContent  = engineState.denoise && !m.learning ? `${Math.max(0, -m.nrDb).toFixed(0)} dB` : '0 dB';
+  $('engAgc').textContent = `${m.agcDb >= 0 ? '+' : ''}${m.agcDb.toFixed(0)} dB`;
+  $('engLat').textContent = `${(m.latencyMs + sysLat).toFixed(0)} ms`;
   $('engVadFill').style.width = Math.round(clamp01(m.vad) * 100) + '%';
-  const g = $('engGate');
-  if(!engineState.gateMode){ g.textContent = 'GATE OFF'; g.className = 'eng-gate'; }
-  else { g.textContent = m.gate ? '● VOICE · OPEN' : '○ GATE CLOSED'; g.className = 'eng-gate' + (m.gate ? ' open' : ''); }
+  updateOwl(m);
   const badge = $('nsBadge');
-  if(m.calibrating || m.learning){ badge.textContent = 'LEARNING ROOM…'; badge.className = 'ns-badge calibrating'; }
-  else if(engineState.denoise){ badge.textContent = `${AmpHost.mode} · ACTIVE`; badge.className = 'ns-badge active'; }
-  else { badge.textContent = `${AmpHost.mode} · BYPASS`; badge.className = 'ns-badge paused'; }
-  const fan = clamp01(m.fan), fb = $('fanBadge');
+  badge.textContent = AmpHost.mode === 'WORKLET' ? 'Running on the fast audio engine.' : 'Running on the backup engine. An up-to-date browser will sound smoother.';
+  const fan = clamp01(m.fan);
   $('fanScoreFill').style.width = Math.round(fan * 100) + '%';
-  fb.className = 'fan-badge' + (fan > 0.45 ? ' detected' : '');
-  $('fanLabel').textContent = fan > 0.7 ? '⚠ STEADY FAN / AC NOISE' : fan > 0.45 ? 'POSSIBLE FAN NOISE' : fan > 0.2 ? 'LOW BACKGROUND NOISE' : 'NO STEADY NOISE';
+  $('fanLabel').textContent = fan > 0.7 ? 'There’s a fan or A/C going' : fan > 0.45 ? 'Might be a fan nearby' : fan > 0.2 ? 'A little background noise' : 'Nice and quiet in here';
 }
 
 function resetEngineUI(){
   const $ = id => document.getElementById(id);
-  ['engSnr','engNr','engAgc','engLat'].forEach(id => { $(id).textContent = '—'; });
+  ['engSnr','engNr','engAgc','engLat'].forEach(id => { $(id).textContent = '–'; });
   $('engVadFill').style.width = '0%';
-  $('engGate').textContent = 'GATE —'; $('engGate').className = 'eng-gate';
-  $('nsBadge').textContent = 'ENGINE: IDLE'; $('nsBadge').className = 'ns-badge';
-  $('fanScoreFill').style.width = '0%'; $('fanBadge').className = 'fan-badge'; $('fanLabel').textContent = 'NO STEADY NOISE';
+  $('nsBadge').textContent = 'Not running yet.';
+  $('fanScoreFill').style.width = '0%'; $('fanLabel').textContent = 'Background noise';
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1658,16 +865,16 @@ function setRecUI(state){
   if(!b) return;
   b.disabled = state === 'disabled';
   b.className = 'rec-btn' + (state === 'recording' ? ' recording' : '');
-  b.textContent = state === 'recording' ? '⏹ STOP' : '⏺ RECORD';
+  b.textContent = state === 'recording' ? 'Stop 0:00' : 'Record';
 }
 function toggleRecord(){
   if(recorder && recorder.state === 'recording'){ recorder.stop(); return; }
-  if(!active || !recDest){ setError('Engage first, then record'); return; }
+  if(!active || !recDest){ setError('Wake the owl first, then record.'); return; }
   const mime = pickRecMime();
-  if(mime === null){ setError('Recording is not supported in this browser'); return; }
+  if(mime === null){ setError('This browser can’t record. Try Safari or Chrome.'); return; }
   try{
     recorder = mime ? new MediaRecorder(recDest.stream, { mimeType: mime }) : new MediaRecorder(recDest.stream);
-  }catch(e){ setError('Recorder failed: ' + e.message); return; }
+  }catch(e){ setError('The recording didn’t start. Give it another go.'); return; }
   recChunks = [];
   recorder.ondataavailable = e => { if(e.data && e.data.size) recChunks.push(e.data); };
   recorder.onstop = finishRecording;
@@ -1676,7 +883,7 @@ function toggleRecord(){
   setRecUI('recording');
   recTimer = setInterval(() => {
     const s = Math.floor((Date.now() - recStart) / 1000);
-    document.getElementById('recTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    document.getElementById('recBtn').textContent = `Stop ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }, 250);
 }
 function finishRecording(){
@@ -1692,9 +899,9 @@ function finishRecording(){
   const d = new Date(), pad = n => String(n).padStart(2, '0');
   const name = `amplify-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;
   const a = document.getElementById('recDl');
-  a.href = recUrl; a.download = name; a.style.display = 'inline';
+  a.href = recUrl; a.download = name; document.getElementById('recCard').hidden = false;
   const pl = document.getElementById('recPlay');
-  pl.src = recUrl; pl.style.display = 'block';
+  pl.src = recUrl;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1730,7 +937,7 @@ async function ampSelfTest(){
     const mix = buf.getChannelData(0);
     for(let i = 0; i < n; i++) mix[i] = voice[i] + noise[i];
     const src = oc.createBufferSource(); src.buffer = buf;
-    const h = await AmpHost.create(oc, { gateMode, agc: false, compRatio: 1, limiterCeilingDb: 0, strength: 0.7 }, () => {});
+    const h = await AmpHost.create(oc, { gateMode, holdMs: 150, agc: false, compRatio: 1, limiterCeilingDb: 0, strength: 0.7 }, () => {});
     src.connect(h.node); h.node.connect(oc.destination); src.start();
     const res = await oc.startRendering();
     return { y: res.getChannelData(0), mode: h.mode, mix };
@@ -1754,7 +961,7 @@ async function ampSelfTest(){
   }
   const el = document.createElement('div');
   el.className = 'selftest-banner'; el.id = 'selftestResult'; el.textContent = 'SELF-TEST\n' + out.join('\n');
-  const panel = document.querySelector('.panel');
+  const panel = document.querySelector('.wrap');
   if(panel) panel.insertBefore(el, panel.firstChild); else document.body.appendChild(el);
   return out;
 }
@@ -1767,28 +974,28 @@ if(/[?&]selftest\b/.test(location.search)) window.addEventListener('load', () =>
 // ═══════════════════════════════════════════════════════════════
 const PRESETS = {
   // Low Voice: deep gate + strong presence — clearest output for quiet talkers
-  "Low Voice":  { voiceBoost:8,  threshold:-62, lowCut:80,  highCut:4500, presenceGain:8,  presenceFreq:3000 },
+  "Low Voice":  { voiceBoost:8,  threshold:-78, lowCut:80,  highCut:4500, presenceGain:8,  presenceFreq:3000 },
   // Whisper: extreme gain + presence — catches barely audible speech
-  "Whisper":    { voiceBoost:14, threshold:-78, lowCut:150, highCut:3500, presenceGain:10, presenceFreq:2800 },
+  "Whisper":    { voiceBoost:14, threshold:-88, lowCut:150, highCut:3500, presenceGain:10, presenceFreq:2800 },
   // Across Room: wide EQ, heavy comp — for far-field voice capture
-  "Across Room":{ voiceBoost:12, threshold:-70, lowCut:100, highCut:5000, presenceGain:9,  presenceFreq:3200 },
+  "Across Room":{ voiceBoost:12, threshold:-84, lowCut:100, highCut:5000, presenceGain:9,  presenceFreq:3200 },
   // Conference: balanced, multiple speakers at normal talking volume
-  "Conference": { voiceBoost:5,  threshold:-45, lowCut:200, highCut:6000, presenceGain:5,  presenceFreq:3000 },
+  "Conference": { voiceBoost:5,  threshold:-66, lowCut:200, highCut:6000, presenceGain:5,  presenceFreq:3000 },
   // Studio: minimal, transparent — close mic, loud source
-  "Studio":     { voiceBoost:2,  threshold:-28, lowCut:80,  highCut:8000, presenceGain:2,  presenceFreq:4000 },
+  "Studio":     { voiceBoost:2,  threshold:-56, lowCut:80,  highCut:8000, presenceGain:2,  presenceFreq:4000 },
 }
 const SLIDERS = [
-  { key:"voiceBoost",   label:"VOICE LIFT",     min:1,   max:20,    step:0.5,  fmt:v=>`+${Math.round(20*Math.log10(Math.max(1,v))+12)}dB` },
-  { key:"threshold",    label:"GATE THRESHOLD", min:-90, max:-10,   step:1,    fmt:v=>`${v}dB` },
-  { key:"lowCut",       label:"LOW CUT",        min:60,  max:500,   step:10,   fmt:v=>`${v}Hz` },
-  { key:"highCut",      label:"HIGH CUT",       min:1000,max:12000, step:100,  fmt:v=>v>=1000?`${(v/1000).toFixed(1)}kHz`:`${v}Hz` },
-  { key:"presenceGain", label:"PRESENCE",       min:0,   max:15,    step:0.5,  fmt:v=>`+${v}dB` },
-  { key:"presenceFreq", label:"PRES FREQ",      min:800, max:5000,  step:100,  fmt:v=>v>=1000?`${(v/1000).toFixed(1)}kHz`:`${v}Hz` },
+  { key:"voiceBoost",   label:"How much louder",     min:1,   max:20,    step:0.5,  fmt:v=>`+${Math.round(20*Math.log10(Math.max(1,v))+12)} dB` },
+  { key:"threshold",    label:"Ignore anything quieter than", min:-90, max:-10,   step:1,    fmt:v=>`${v} dB` },
+  { key:"lowCut",       label:"Cut rumble below",        min:60,  max:500,   step:10,   fmt:v=>`${v} Hz` },
+  { key:"highCut",      label:"Cut hiss above",       min:1000,max:12000, step:100,  fmt:v=>v>=1000?`${(v/1000).toFixed(1)} kHz`:`${v} Hz` },
+  { key:"presenceGain", label:"Crispness",       min:0,   max:15,    step:0.5,  fmt:v=>`+${v} dB` },
+  { key:"presenceFreq", label:"Where the crispness goes",      min:800, max:5000,  step:100,  fmt:v=>v>=1000?`${(v/1000).toFixed(1)} kHz`:`${v} Hz` },
 ]
 // ═══════════════════════════════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════════════════════════════
-let active=false, overlayMode=false, ultraMode=false;
+let active=false, ultraMode=false;
 let sourceMode='auto'; // 'auto' | 'human' | 'media'
 let muteHuman=false, muteMedia=false;
 let muteGain=null; // dedicated gain node driven by classifier
@@ -1811,13 +1018,6 @@ let clsSmooth = {human:0.5, media:0.5}; // smoothed output
 // ═══════════════════════════════════════════════════════════════
 // OVERLAY TOGGLE
 // ═══════════════════════════════════════════════════════════════
-function toggleOverlay(){
-  overlayMode=!overlayMode;
-  document.body.classList.toggle('overlay-mode', overlayMode);
-  const btn=document.getElementById('overlayBtn');
-  btn.className='tb-btn'+(overlayMode?' active-amber':'');
-  btn.textContent=overlayMode?'⊠ VISIBLE':'⊞ OVERLAY';
-}
 
 // ═══════════════════════════════════════════════════════════════
 // BUILD SPECTRUM
@@ -1834,11 +1034,12 @@ for(let i=0;i<32;i++){
 // ═══════════════════════════════════════════════════════════════
 // BUILD PRESETS
 // ═══════════════════════════════════════════════════════════════
+const PRESET_NAMES={'Low Voice':'Quiet talker','Whisper':'Whispering','Across Room':'Across the room','Conference':'A meeting','Studio':'Right up close'};
 const pbWrap=document.getElementById('presetBtns');
 Object.keys(PRESETS).forEach(name=>{
   const btn=document.createElement('button');
   btn.className='preset-btn'+(name===preset?' active':'');
-  btn.textContent=name.toUpperCase();
+  btn.textContent=PRESET_NAMES[name];
   btn.onclick=()=>applyPreset(name);
   pbWrap.appendChild(btn);
 });
@@ -1855,7 +1056,7 @@ SLIDERS.forEach(({key,label,min,max,step,fmt})=>{
       <span class="ctrl-name">${label}</span>
       <span class="ctrl-val" id="val_${key}">${fmt(params[key])}</span>
     </div>
-    <input type="range" id="sl_${key}" min="${min}" max="${max}" step="${step}" value="${params[key]}"/>
+    <input type="range" id="sl_${key}" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${params[key]}"/>
   `;
   ctrls.appendChild(div);
   div.querySelector('input').addEventListener('input',e=>{
@@ -1864,14 +1065,14 @@ SLIDERS.forEach(({key,label,min,max,step,fmt})=>{
     document.getElementById(`val_${key}`).textContent=fmt(v);
     updatePct(e.target);
     applyParamsToGraph();
-    updateChainDisplay();
+
   });
   updatePct(div.querySelector('input'));
 });
 
 function updatePct(el){
   const pct=((el.value-el.min)/(el.max-el.min))*100;
-  el.style.background=`linear-gradient(to right,#00ff9d ${pct}%,#1a1a1a ${pct}%)`;
+  el.style.setProperty('--p',pct+'%');
 }
 
 function applyParamsToGraph(){
@@ -1889,16 +1090,6 @@ function applyParamsToGraph(){
   }
   pushEngineParams();
 }
-function updateChainDisplay(){
-  const set = (id, t) => { const el = document.getElementById(id); if(el) el.textContent = t; };
-  set('cn0', `HP ${params.lowCut}Hz · EQ`);
-  set('cn1', engineState.denoise ? `DENOISE ${Math.round(engineState.strength * 100)}%` : 'DENOISE OFF');
-  set('cn2', ['GATE OFF', 'GATE SOFT', 'GATE HARD'][engineState.gateMode]);
-  set('cn3', ultraMode ? 'ULTRA +45dB' : `LIFT +${Math.round(liftDb(params.voiceBoost))}dB`);
-  ['cn0','cn1','cn2','cn3','cn4','cn5','cn6'].forEach(id=>{
-    const el = document.getElementById(id); if(el) el.className = 'chain-node' + (active ? ' hot' : '');
-  });
-}
 
 function applyPreset(name){
   preset=name;
@@ -1913,7 +1104,7 @@ function applyPreset(name){
     sl.value=params[key]; vl.textContent=fmt(params[key]); updatePct(sl);
   });
   applyParamsToGraph();
-  updateChainDisplay();
+
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2222,37 +1413,22 @@ function updateClassifierUI(cls){
   document.getElementById('cConfVal').textContent = pct(cls.confidence)+'%';
 
   const v = document.getElementById('clsVerdict');
-  const badge = document.getElementById('srcBadge');
 
   if(cls.verdict==='HUMAN'){
-    v.textContent='▸ HUMAN VOICE DETECTED';
+    v.textContent='a person';
     v.className='cls-verdict v-human';
-    badge.className='human';
-    const _bh=document.getElementById('srcBadgeText');if(_bh)_bh.textContent='HUMAN VOICE';
-    updatePulseRing('active');
-    document.getElementById('voiceLock').textContent='▸ VOICE LOCKED';
-    document.getElementById('voiceLock').className='voice-lock locked';
   } else if(cls.verdict==='MEDIA'){
-    v.textContent='▸ MEDIA / BROADCAST DETECTED';
+    v.textContent='TV or music';
     v.className='cls-verdict v-media';
-    badge.className='media';
-    const _bm=document.getElementById('srcBadgeText');if(_bm)_bm.textContent='MEDIA / TV';
-    updatePulseRing('scanning');
-    document.getElementById('voiceLock').textContent='▸ MEDIA SIGNAL';
-    document.getElementById('voiceLock').className='voice-lock';
   } else {
-    v.textContent='▸ MIXED / AMBIGUOUS SOURCE';
+    v.textContent='not sure';
     v.className='cls-verdict v-mixed';
-    badge.className='silence';
-    const _bx=document.getElementById('srcBadgeText');if(_bx)_bx.textContent='MIXED';
-    updatePulseRing('scanning');
   }
 }
 
 // ═══════════════════════════════════════════════════════════════
 // VU HELPERS
 // ═══════════════════════════════════════════════════════════════
-function vuColor(l){ return l>.8?'#f472b6':l>.5?'#fbbf24':'#c084fc'; }
 
 // ═══════════════════════════════════════════════════════════════
 // TICK — main render loop
@@ -2275,13 +1451,8 @@ function tick(){
   // ── VU Meters ──
   const inL  = Math.min(1, inAvg*3);
   const outL = Math.min(1, outAvg*3);
-  const inC  = vuColor(inL);
-  const outC = vuColor(outL);
-  document.getElementById('vuIn').style.cssText  = `height:${inL*100}%;background:linear-gradient(to top,${inC},${inC}88);box-shadow:${inL>.05?`0 0 8px ${inC}44`:'none'}`;
-  document.getElementById('vuOut').style.cssText = `height:${outL*100}%;background:linear-gradient(to top,${outC},${outC}88);box-shadow:${outL>.05?`0 0 8px ${outC}44`:'none'}`;
   document.getElementById('vuInVal').textContent  = Math.round(inL*100);
   document.getElementById('vuOutVal').textContent = Math.round(outL*100);
-  document.getElementById('nfVal').textContent    = `${Math.round(nf)}dB`;
 
   // ── Classifier (every 4th frame for performance) ──
   frameCount++;
@@ -2292,9 +1463,7 @@ function tick(){
     applyMuteGain(cls.verdict);
     if(mechAn){ const md = new Uint8Array(mechAn.frequencyBinCount); mechAn.getByteFrequencyData(md); detectMechanicalNoise(md, sampleRate); }
   } else if(inAvg <= 0.005){
-    document.getElementById('srcBadge').className='silence';
-    document.getElementById('srcBadge').textContent='◈ SILENCE';
-    document.getElementById('clsVerdict').textContent='AWAITING SIGNAL';
+    document.getElementById('clsVerdict').textContent='nothing yet';
     document.getElementById('clsVerdict').className='cls-verdict';
   }
 
@@ -2304,12 +1473,8 @@ function tick(){
     const v = inData[Math.min(i*step, inData.length-1)]||0;
     const pct = (v/255)*100;
     b.style.height = pct+'%';
-    b.style.background = `linear-gradient(to top,rgba(168,85,247,${.15+(v/255)*.8}),rgba(192,132,252,${.05+(v/255)*.4}))`;
-    b.style.boxShadow = v>80?`0 0 4px rgba(192,132,252,${(v/255)*.5})`:'none';
   });
   drawScope();
-  const _ce=document.getElementById('clsFrameCount');
-  if(_ce){if(frameCount<480){_ce.textContent='WARMUP '+Math.round((frameCount/480)*100)+'%';_ce.style.color='#fbbf24';}else{_ce.textContent='LIVE';_ce.style.color='#c084fc';}}
   updateEngineUI();
   raf = requestAnimationFrame(tick);
 }
@@ -2323,26 +1488,29 @@ function applyUltraChain(){
 function toggleUltra(){
   ultraMode = !ultraMode;
   const btn = document.getElementById('ultraBtn');
-  const badge = document.getElementById('ultraBadge');
-  btn.className = 'tb-btn' + (ultraMode ? ' active-ultra' : '');
-  btn.textContent = ultraMode ? '⚡ ULTRA ON' : '⚡ ULTRA';
-  badge.className = 'ultra-badge' + (ultraMode ? ' on' : '');
-  // Update chain display
+  btn.classList.toggle('active', ultraMode); btn.setAttribute('aria-pressed', ultraMode);
   applyUltraChain();
-  updateChainDisplay();
+
 }
 
 
-function updatePulseRing(state){
-  const r = document.getElementById('pulseRing');
-  if(!r) return;
-  r.className = 'pulse-ring' + (state==='active' ? ' active' : state==='scanning' ? ' scanning' : '');
-}
+
+const MIC_ERRORS = {
+  NotAllowedError: 'I’m not allowed to use the mic. Turn it on for this site in your browser settings, then try again.',
+  NotFoundError: 'I can’t find a microphone. Plug one in and try again.',
+  NotReadableError: 'Another app has the mic. Close it and try again.',
+};
+let wakeLock = null, howlsSeen = 0;
+async function keepAwake(){ try{ wakeLock = await navigator.wakeLock.request('screen'); }catch(_){ /* optional */ } }
+// iOS suspends audio on calls, Siri and tab switches; it needs a nudge to come back.
+function resumeAudio(){ if(ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); }
+document.addEventListener('pointerdown', resumeAudio);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && active){ resumeAudio(); keepAwake(); } });
 
 async function toggleEngage(){
   if(active){ stopAll(); return; }
   setError(null);
-  setStatus('CONNECTING…', false);
+  setStatus('Waking up…', false);
 
   try{
     stream = await navigator.mediaDevices.getUserMedia({
@@ -2445,19 +1613,20 @@ async function toggleEngage(){
     applyParamsToGraph();
     raf = requestAnimationFrame(tick);
     active = true;
-    setStatus('ACTIVE', true);
-    updateChainDisplay();
+    howlsSeen = 0;
+    keepAwake();
+    ctx.onstatechange = () => { if(active) ctx.state === 'running' || setStatus('Your phone paused me. Tap anywhere to carry on.', false); };
+    stream.getAudioTracks()[0].onended = () => { stopAll(); setError('I lost the mic. Another app may have grabbed it. Wake me up again when you’re ready.'); };
+    setStatus('Getting used to the room…', true);
+
     setRecUI(recDest ? 'idle' : 'disabled');
 
     const _eb=document.getElementById('engageBtn');
-    if(_eb){_eb.textContent='DISENGAGE';_eb.className='engage-btn on';}
-    const _et=document.getElementById('engageBtnTop');
-    if(_et){_et.textContent='■ STOP';_et.className='tb-btn active-red';}
-    updatePulseRing('active');
+    if(_eb){document.getElementById('goLabel').textContent='Stop';_eb.className='engage-btn on';}
 
   } catch(e){
-    setError(e.message||'Microphone access denied');
-    setStatus('ERROR', false);
+    setError(MIC_ERRORS[e.name] || e.message || 'I couldn’t get to the microphone.');
+    setStatus('Hmm, that didn’t work.', false);
     if(stream || ctx) stopAll(true);
   }
 }
@@ -2466,6 +1635,8 @@ function stopAll(keepError){
   cancelAnimationFrame(raf);
   if(recorder && recorder.state === 'recording'){ try{ recorder.stop(); }catch(_){} }
   AmpHost.destroy();
+  if(wakeLock){ wakeLock.release().catch(() => {}); wakeLock = null; }
+  if(ctx) ctx.onstatechange = null;
   try{ ctx&&ctx.close(); }catch(_){}
   stream&&stream.getTracks().forEach(t=>t.stop());
   ctx=null; stream=null; inAn=null; outAn=null; timeAn=null; mechAn=null; recDest=null;
@@ -2478,25 +1649,14 @@ function stopAll(keepError){
   resetEngineUI();
   setRecUI('disabled');
 
-  setStatus(keepError === true ? 'ERROR' : 'STANDBY', false);
+  setStatus(keepError === true ? 'Hmm, that didn’t work.' : IDLE, false);
+  hear(false); document.getElementById('goLabel').textContent = 'Start listening';
   bars.forEach(b=>{ b.style.height='0%'; });
-  document.getElementById('vuIn').style.height='0%';
-  document.getElementById('vuOut').style.height='0%';
-  document.getElementById('voiceLock').textContent='▸ SCANNING';
-  document.getElementById('voiceLock').className='voice-lock';
-  document.getElementById('srcBadge').className='silence';
-  document.getElementById('srcBadge').textContent='◈ AWAITING SIGNAL';
-  document.getElementById('clsVerdict').textContent='AWAITING SIGNAL';
+  document.getElementById('clsVerdict').textContent='nothing yet';
   document.getElementById('clsVerdict').className='cls-verdict';
-  ['cn0','cn1','cn2','cn3','cn4','cn5','cn6'].forEach(id=>{
-    const el=document.getElementById(id); if(el) el.className='chain-node';
-  });
 
   const _sb=document.getElementById('engageBtn');
-  if(_sb){_sb.textContent='ENGAGE';_sb.className='engage-btn off';}
-  const _st=document.getElementById('engageBtnTop');
-  if(_st){_st.textContent='▶ ENGAGE';_st.className='tb-btn';}
-  updatePulseRing('');
+  if(_sb){_sb.className='engage-btn off';}
   if(typeof scopeCtx!=='undefined'&&scopeCtx&&scopeCanvas)scopeCtx.clearRect(0,0,scopeCanvas.width,scopeCanvas.height);
 }
 
@@ -2504,9 +1664,29 @@ function setStatus(s, on){
   document.getElementById('statusLabel').textContent=s;
   document.getElementById('statusLabel').className='status-label'+(on?' on':'');
 }
+const IDLE = 'Pop your headphones in, then wake the owl.';
+let heardAt = -1e9, heardNow = false;
+function hear(on, loud){
+  const b = document.getElementById('engageBtn');
+  b.classList.toggle('heard', on);
+  b.style.setProperty('--loud', on ? (1 + Math.min(1, loud || 0) * 0.07).toFixed(3) : 1);
+}
+// Holds "heard" through the gaps between words, so the owl doesn't twitch.
+function updateOwl(m){
+  if(ctx.state !== 'running') return;
+  const now = performance.now();
+  if(m.gate && !m.learning && m.vad > 0.35) heardAt = now;
+  heardNow = now - heardAt < 900;
+  const muted = muteGain && muteGain.gain.value < 0.05;
+  hear(heardNow && !muted, m.vad);
+  const t = m.learning || m.calibrating ? 'Getting used to the room…'
+    : muted ? 'Muted, like you asked.'
+    : heardNow ? 'Got a voice! Turning it up.' : 'All quiet. Still listening.';
+  if(document.getElementById('statusLabel').textContent !== t) setStatus(t, true);
+}
 function setError(msg){
   const b=document.getElementById('errBanner');
-  if(msg){ b.textContent='⚠ '+msg; b.style.display='block'; }
+  if(msg){ b.textContent=msg; b.style.display='block'; }
   else b.style.display='none';
 }
 
@@ -2617,10 +1797,10 @@ function applyMuteBtnState(src, muted){
   const label = document.getElementById('mute' + (src==='human'?'Human':'Media') + 'Label');
   if(muted){
     btn.className   = 'mute-btn muted-' + src;
-    label.textContent = src==='human' ? '✕ MUTING HUMAN' : '✕ MUTING MEDIA';
+    label.textContent = src==='human' ? 'People muted' : 'TV muted';
   } else {
     btn.className   = 'mute-btn';
-    label.textContent = src==='human' ? 'MUTE HUMAN' : 'MUTE MEDIA';
+    label.textContent = src==='human' ? 'Mute people' : 'Mute TV';
   }
 }
 
@@ -2663,20 +1843,17 @@ const SRC_PROFILES = {
     presenceGain: 6, presenceFreq: 2500,
     threshold: -45, ratio: 14,
     attack: 0.001, release: 0.06,
-    desc: 'HUMAN — narrow band 200–3500Hz, +6dB presence, fast gate for voice isolation',
-    badge: '◈ HUMAN VOICE', badgeClass: 'human',
+    desc: 'Focuses on where voices live and trims the rest.',
   },
   media: {
     lowCut: 80, highCut: 12000,
     presenceGain: 1, presenceFreq: 4000,
     threshold: -20, ratio: 4,
     attack: 0.01, release: 0.15,
-    desc: 'MEDIA — wide band 80Hz–12kHz, flat EQ, light compression for TV/radio clarity',
-    badge: '◈ MEDIA / BROADCAST', badgeClass: 'media',
+    desc: 'Keeps the full sound, with a lighter touch.',
   },
   auto: {
-    desc: 'AUTO — classifier determines source type in real time',
-    badge: '◈ AWAITING SIGNAL', badgeClass: 'silence',
+    desc: 'Uses your settings as they are.',
   }
 };
 
@@ -2689,7 +1866,7 @@ function setSourceMode(mode){
   };
   // Reset all
   Object.values(btns).forEach(b => b.className = 'src-switch-btn');
-  btns[mode].className = 'src-switch-btn active-' + mode;
+  btns[mode].className = 'src-switch-btn active';
 
   const desc = document.getElementById('srcModeDesc');
   desc.textContent = SRC_PROFILES[mode].desc;
@@ -2702,15 +1879,11 @@ function setSourceMode(mode){
     if(presence){ presence.gain.value     = p.presenceGain;
                   presence.frequency.value = p.presenceFreq; }
     pushEngineParams();
-    // Force badge
-    const badge = document.getElementById('srcBadge');
-    badge.textContent = p.badge;
-    badge.className   = p.badgeClass;
     // Force verdict display
     const verd = document.getElementById('clsVerdict');
     verd.textContent = mode === 'human'
-      ? '▸ HUMAN VOICE [MANUAL LOCK]'
-      : '▸ MEDIA / BROADCAST [MANUAL LOCK]';
+      ? 'people (you picked)'
+      : 'TV or music (you picked)';
     verd.className = 'cls-verdict v-' + mode;
   } else {
     // Restore params from sliders
@@ -2734,23 +1907,16 @@ let ccRestarting = false;
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 function toggleCC(){
-  if(!SpeechRec){
-    document.getElementById('ccWrap').style.display='block';
-    document.getElementById('ccBox').innerHTML =
-      '<div class="cc-no-support">⚠ SPEECH RECOGNITION NOT SUPPORTED IN THIS BROWSER<br><span style="font-size:9px;color:#252525">USE CHROME OR EDGE</span></div>';
-    return;
-  }
+  if(!SpeechRec){ setError('This browser can’t do captions. Try Safari or Chrome.'); return; }
   ccActive = !ccActive;
   const btn = document.getElementById('ccBtn');
   const wrap = document.getElementById('ccWrap');
   if(ccActive){
-    btn.className = 'tb-btn on';
-    btn.textContent = '◉ CC ON';
+    btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
     wrap.style.display = 'block';
     ccStart();
   } else {
-    btn.className = 'tb-btn';
-    btn.textContent = '◉ CC';
+    btn.classList.remove('active'); btn.setAttribute('aria-pressed', 'false');
     ccStop();
   }
 }
@@ -2765,7 +1931,7 @@ function ccStart(){
 
   ccRec.onstart = () => {
     ccRestarting = false;
-    setCC_Status('LISTENING', 'listening');
+    setCC_Status('Listening', 'listening');
   };
 
   ccRec.onresult = (e) => {
@@ -2797,13 +1963,12 @@ function ccStart(){
   ccRec.onerror = (e) => {
     if(e.error === 'no-speech') return; // normal, ignore
     if(e.error === 'not-allowed'){
-      setCC_Status('DENIED', 'error');
+      setCC_Status('I need permission for that', 'error');
       ccActive = false;
-      document.getElementById('ccBtn').className = 'tb-btn';
-      document.getElementById('ccBtn').textContent = '◉ CC';
+      document.getElementById('ccBtn').classList.remove('active');
       return;
     }
-    setCC_Status('ERR:' + e.error.toUpperCase(), 'error');
+    setCC_Status('Lost it for a second', 'error');
   };
 
   ccRec.onend = () => {
@@ -2812,7 +1977,7 @@ function ccStart(){
       ccRestarting = true;
       setTimeout(() => { if(ccActive) ccStart(); }, 180);
     } else {
-      setCC_Status('IDLE', '');
+      setCC_Status('Paused', '');
     }
   };
 
@@ -2823,16 +1988,18 @@ function ccStop(){
   ccRestarting = false;
   try { ccRec && ccRec.stop(); } catch(_){}
   ccRec = null;
-  setCC_Status('IDLE', '');
+  setCC_Status('Paused', '');
   document.getElementById('ccLive').textContent = '';
   document.getElementById('ccLive').className = 'cc-live';
 }
 
 function renderCCHistory(){
   const el = document.getElementById('ccHistory');
-  el.innerHTML = ccTranscript
-    .map((t,i) => `<span${i===ccTranscript.length-1?' style="color:#888"':''}>${t}</span>`)
-    .join('');
+  el.replaceChildren(...ccTranscript.map((t, i) => {
+    const line = document.createElement('span');
+    line.textContent = t;
+    return line;
+  }));
   // Auto-scroll to bottom
   const box = document.getElementById('ccBox');
   box.scrollTop = box.scrollHeight;
@@ -2858,8 +2025,8 @@ function ccCopy(){
   if(!all) return;
   navigator.clipboard.writeText(all).then(()=>{
     const btn = document.querySelector('.cc-copy');
-    btn.textContent = 'COPIED';
-    setTimeout(()=>{ btn.textContent = 'COPY'; }, 1200);
+    btn.textContent = 'Copied!';
+    setTimeout(()=>{ btn.textContent = 'Copy'; }, 1200);
   });
 }
 
@@ -2887,10 +2054,8 @@ function drawScope(){
 
   scopeCtx.clearRect(0,0,W,H);
   scopeCtx.beginPath();
-  scopeCtx.strokeStyle = 'rgba(192,132,252,0.75)';
-  scopeCtx.lineWidth = 1.5;
-  scopeCtx.shadowColor = '#a855f7';
-  scopeCtx.shadowBlur = 6;
+  scopeCtx.strokeStyle = '#ffc95c';
+  scopeCtx.lineWidth = 3;
 
   const sliceW = W / buf.length;
   let x = 0;
@@ -2922,7 +2087,7 @@ function onVidFileSelected(input){
   const f=input.files[0];
   if(!f)return;
   if(f.size>VID_MAX_BYTES){
-    vidSetErr(`File too large (${(f.size/1073741824).toFixed(2)}GB). Max 2GB.`);
+    vidSetErr('That one’s over 2 GB. Try a shorter clip.');
     return;
   }
   vidSetErr(null);
@@ -2930,16 +2095,15 @@ function onVidFileSelected(input){
   document.getElementById('vidFileLabel').textContent=f.name;
   document.getElementById('vidInfo').style.display='flex';
   document.getElementById('vidParamRow').style.display='block';
-  document.getElementById('vidName').textContent=f.name.length>22?f.name.slice(0,19)+'…':f.name;
   document.getElementById('vidSize').textContent=fmtVidBytes(f.size);
-  document.getElementById('vidDur').textContent='--';
+  document.getElementById('vidDur').textContent='';
   // Try to read duration via a temp video element
   const tempUrl=URL.createObjectURL(f);
   const tv=document.createElement('video');
   tv.preload='metadata';
   tv.onloadedmetadata=()=>{
     const d=tv.duration;
-    document.getElementById('vidDur').textContent=isFinite(d)?fmtVidDur(d):'--';
+    document.getElementById('vidDur').textContent=isFinite(d)?fmtVidDur(d):'';
     URL.revokeObjectURL(tempUrl);
   };
   tv.src=tempUrl;
@@ -2960,11 +2124,11 @@ function fmtVidDur(s){
 
 function vidSetErr(m){
   const e=document.getElementById('vidErr');
-  if(m){e.textContent='⚠ '+m;e.style.display='block';}else e.style.display='none';
+  if(m){e.textContent=m;e.style.display='block';}else e.style.display='none';
 }
 function vidSetStage(txt,pct){
   document.getElementById('vidProgWrap').style.display='block';
-  document.getElementById('vidStageTxt').textContent='// '+txt;
+  document.getElementById('vidStageTxt').textContent=txt;
   if(pct!==undefined){
     document.getElementById('vidPct').textContent=Math.round(pct)+'%';
     document.getElementById('vidProgBar').style.width=Math.round(pct)+'%';
@@ -3013,15 +2177,15 @@ async function loadVidFFmpeg(){
     }
   }
 
-  vidSetStage('Loading FFmpeg engine (first time only, ~8MB)…', 2);
+  vidSetStage('Grabbing my video tools (first time only)…', 2);
   vidLog('Downloading processing engine...');
 
   if(!window.FFmpegWASM){
-    vidSetStage('Loading ffmpeg.js…', 3);
+    vidSetStage('Grabbing my video tools…', 3);
     await vidLoadScript('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js');
   }
   if(!window.FFmpegUtil){
-    vidSetStage('Loading ffmpeg utils…', 6);
+    vidSetStage('Grabbing my video tools…', 6);
     await vidLoadScript('https://unpkg.com/@ffmpeg/util@0.12.1/dist/umd/index.js');
   }
 
@@ -3041,14 +2205,14 @@ async function loadVidFFmpeg(){
 
   // Fetch core JS with progress
   const coreJsUrl  = await fetchWithProgress(baseURL+'/ffmpeg-core.js',  'Downloading engine core…', 8, 35);
-  const coreWasmUrl= await fetchWithProgress(baseURL+'/ffmpeg-core.wasm','Downloading WASM module…',35, 65);
+  const coreWasmUrl= await fetchWithProgress(baseURL+'/ffmpeg-core.wasm','Grabbing my video tools…',35, 65);
 
-  vidSetStage('Initializing engine…', 66);
+  vidSetStage('Setting up…', 66);
   await vidFFmpeg.load({ coreURL: coreJsUrl, wasmURL: coreWasmUrl });
 
 vidFFmpegLoaded = true;
-  vidSetStage('Engine ready', 68);
-  vidLog('FFmpeg WASM engine loaded and ready');
+  vidSetStage('All set', 68);
+  vidLog('Video tools ready');
 }
 
 // ── Offline noise gate (percentile-based, no calibration silence needed) ──
@@ -3062,9 +2226,19 @@ function vidGateOffline(channelData, sr, strength, onProgress){
   const { VoiceEngine } = AMP_DSP_CORE();
   const eng = new VoiceEngine(sr, {
     strength: Math.max(0.05, Math.min(1, strength)),
-    gateMode: 2, holdMs: 200, gateThresholdDb: -70,
+    gateMode: 2, holdMs: 250, gateThresholdDb: -85, howlGuard: false,
     agc: false, compRatio: 1, limiterCeilingDb: 0,
   });
+  // Clips often open mid-sentence, so teach the engine this room from the quietest second first.
+  const win = Math.min(sr, channelData.length), stepW = Math.max(1, win >> 2);
+  let quietAt = -1, quietest = Infinity;
+  for(let i = 0; i + win <= channelData.length; i += stepW){
+    let e = 0;
+    for(let j = i; j < i + win; j++) e += channelData[j] * channelData[j];
+    e /= win;
+    if(e > 1e-10 && e < quietest){ quietest = e; quietAt = i; }   // digital silence teaches nothing
+  }
+  if(quietAt >= 0) eng.process(channelData.subarray(quietAt, quietAt + win), new Float32Array(win));
   const N = channelData.length, L = eng.latency, total = N + L;
   const out = new Float32Array(N);
   const BLK = 8192, inBlk = new Float32Array(BLK), outBlk = new Float32Array(BLK);
@@ -3145,7 +2319,7 @@ async function processVideo(){
   vidSetErr(null);
   document.getElementById('vidResult').style.display='none';
   document.getElementById('vidProgWrap').style.display='block';
-  document.getElementById('vidStageTxt').textContent='// STARTING…';
+  document.getElementById('vidStageTxt').textContent='Here we go…';
   document.getElementById('vidPct').textContent='0%';
   document.getElementById('vidProgBar').style.width='0%';
   document.getElementById('vidLog').textContent='';
@@ -3156,33 +2330,33 @@ async function processVideo(){
     // ── Load engine (shows real download progress) ──
     await loadVidFFmpeg();
 
-    vidSetStage('Reading video file into memory…', 70);
+    vidSetStage('Opening your video…', 70);
     const {fetchFile}=window.FFmpegUtil;
     const ext=(vidSelectedFile.name.match(/\.[^.]+$/)||['.mp4'])[0];
     const inputName='input'+ext;
     await vidFFmpeg.writeFile(inputName, await fetchFile(vidSelectedFile));
 
-    vidSetStage('Extracting audio track from video…', 76);
+    vidSetStage('Pulling out the sound…', 76);
     vidLog('Running ffmpeg audio extraction...');
     await vidFFmpeg.exec(['-i',inputName,'-vn','-acodec','pcm_s16le','-ar','44100','-ac','1','extracted.wav']);
 
-    vidSetStage('Reading audio data…', 80);
+    vidSetStage('Having a listen…', 80);
     const wavData=await vidFFmpeg.readFile('extracted.wav');
     const wavBlob=new Blob([wavData.buffer],{type:'audio/wav'});
     await vidFFmpeg.deleteFile('extracted.wav');
 
-    vidSetStage('Decoding audio samples…', 82);
+    vidSetStage('Having a listen…', 82);
     const tmpCtx=new(window.AudioContext||window.webkitAudioContext)();
     const audioBuf=await tmpCtx.decodeAudioData(await wavBlob.arrayBuffer());
     const channelData=audioBuf.getChannelData(0);
 
-    vidSetStage('Analyzing noise floor — detecting voice vs background…', 84);
+    vidSetStage('Finding the voices…', 84);
     const gated=vidGateOffline(channelData,audioBuf.sampleRate,
       parseFloat(document.getElementById('vidStr').value)||0.65,
-      (p)=>{ vidSetStage('Gating non-voice audio… '+Math.round(p*100)+'%', 84+p*4); }
+      (p)=>{ vidSetStage('Scrubbing out the rest… '+Math.round(p*100)+'%', 84+p*4); }
     );
 
-    vidSetStage('Applying voice clarity chain — filter → compress → boost…', 89);
+    vidSetStage('Turning the voices up…', 89);
     const boostVal = parseFloat(document.getElementById('vidBoost').value)||2.0;
     const rendered  = await vidRenderDSP(gated, audioBuf.sampleRate, boostVal);
 
@@ -3225,15 +2399,15 @@ async function processVideo(){
     vidLog('Final gain: '+finalGain.toFixed(3)+'× | Peak: '+Math.min(truePeak*finalGain,PEAK_LIMIT).toFixed(3));
     tmpCtx.close();
 
-    vidSetStage('Encoding cleaned audio…', 93);
+    vidSetStage('Putting it back together…', 93);
     const outWavBytes=vidBufferToWav(rendered);
     await vidFFmpeg.writeFile('processed.wav',outWavBytes);
 
-    vidSetStage('Merging voice audio back into video…', 95);
+    vidSetStage('Putting it back together…', 95);
     vidLog('Remuxing audio + video streams...');
     await vidFFmpeg.exec(['-i',inputName,'-i','processed.wav','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','192k','-shortest','output.mp4']);
 
-    vidSetStage('Packaging output…', 98);
+    vidSetStage('Nearly there…', 98);
     const outData=await vidFFmpeg.readFile('output.mp4');
     const outBlob=new Blob([outData.buffer],{type:'video/mp4'});
     const outUrl=URL.createObjectURL(outBlob);
@@ -3243,7 +2417,7 @@ async function processVideo(){
     try{await vidFFmpeg.deleteFile('processed.wav');}catch(_){}
     try{await vidFFmpeg.deleteFile('output.mp4');}catch(_){}
 
-    vidSetStage('Done — voice isolated and amplified ✓', 100);
+    vidSetStage('Done! Have a watch.', 100);
     document.getElementById('vidPreview').src=outUrl;
     document.getElementById('vidDownload').href=outUrl;
     const origName=vidSelectedFile.name.replace(/\.[^.]+$/,'');
@@ -3254,13 +2428,16 @@ async function processVideo(){
 
   }catch(e){
     console.error(e);
-    vidSetErr('Processing failed: '+(e.message||String(e)));
+    vidSetErr('That didn’t work: '+(e.message||String(e)));
     vidLog('Error: '+e.message);
   }finally{
     vidProcessing=false;
     btn.disabled=false; btn.style.opacity='1'; btn.style.cursor='pointer';
   }
 }
+
+document.querySelectorAll('input[type=range]').forEach(updatePct);
+resetMuteBtns(); setSourceMode('auto'); resetEngineUI();
 
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js').then(reg=>{
